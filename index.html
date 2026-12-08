@@ -558,7 +558,7 @@ function coupleRanking(day, game){
   const list = [];
   for (const c of COUPLES) {
     const sc = c.members.map(m => entry(day, game, m)).filter(Boolean).map(e => e.score);
-    if (sc.length) list.push({c:c.id, score: sc.reduce((a,b)=>a+b,0)/sc.length, n: sc.length, both: sc.length === 2});
+    if (sc.length) list.push({c:c.id, score: sc.reduce((a,b)=>a+b,0), n: sc.length, both: sc.length === 2});
   }
   return rankList(list);
 }
@@ -892,7 +892,7 @@ function gameResultCard(date, game){
   // couples
   const cr = coupleRanking(day, game);
   if (cr.length >= 2) {
-    card.append(h("h3",null,"Couples (average of partners)"));
+    card.append(h("h3",null,"Couples (partners' scores added)"));
     card.append(h("table",null, h("tbody",null, cr.map(x => h("tr",null,
       h("td",null, h("span",{class:"rank"+(x.rank===1?" r1":"")}, x.rank)),
       h("td",null, coupleWho(x.c), x.both ? null : h("span",{class:"tag"},"1 of 2 in")),
@@ -1583,8 +1583,8 @@ function renderStandings(){
       h("div",{class:"card"}, h("h2",null, gameIcon("maptap"), "MapTap standings"), h("p",{class:"hint"},"Sorted by average finishing place."), standingsTable("maptap")),
       h("div",{class:"card"}, h("h2",null, gameIcon("krillion"), "Krillion standings"), h("p",{class:"hint"},"Sorted by average finishing place."), standingsTable("krillion")),
       h("div",{class:"grid g2"},
-        h("div",{class:"card"}, h("h2",null,"Couples · MapTap"), h("p",{class:"hint"},"Couple score = average of the partners who played."), coupleTable("maptap"), h("h3",null,"Household rivalry"), rivalryLines("maptap")),
-        h("div",{class:"card"}, h("h2",null,"Couples · Krillion"), h("p",{class:"hint"},"Couple score = average of the partners who played."), coupleTable("krillion"), h("h3",null,"Household rivalry"), rivalryLines("krillion"))),
+        h("div",{class:"card"}, h("h2",null,"Couples · MapTap"), h("p",{class:"hint"},"Couple score = both partners' scores added together. Avg = average daily total."), coupleTable("maptap"), h("h3",null,"Household rivalry"), rivalryLines("maptap")),
+        h("div",{class:"card"}, h("h2",null,"Couples · Krillion"), h("p",{class:"hint"},"Couple score = both partners' scores added together. Avg = average daily total."), coupleTable("krillion"), h("h3",null,"Household rivalry"), rivalryLines("krillion"))),
       h("div",{class:"grid g2"},
         h("div",{class:"card"}, h("h2",null,"Head to head · MapTap"), h("p",{class:"hint"},"Wins–losses on days both played."), h2hTable("maptap")),
         h("div",{class:"card"}, h("h2",null,"Head to head · Krillion"), h("p",{class:"hint"},"Wins–losses on days both played."), h2hTable("krillion")))));
