@@ -35,7 +35,7 @@ window.TDL_FIREBASE = {
   --good:#167a4a; --bad:#c2336b;
   --gold:#7a3fd6; --gold-soft:#f4edff;
   --p-alissa:#a07cf5; --p-colton:#5b2cb8; --p-will:#3ccf86; --p-tess:#11794a; --p-sophie:#4fb6f2; --p-tyler:#1f4fc9;
-  --t-X:#dcd8ee; --t-P:#c5b6fb; --t-TC:#ab95f7; --t-S:#8f72ef; --t-R:#7353e3; --t-DC:#5734c4; --t-OK:#3a1d91;
+  --t-X:#111111; --t-P:#b3afc2; --t-TC:#9a6a3e; --t-S:#3d7bf2; --t-R:#e0474c; --t-DC:#7a3fd6; --t-OK:#e8b100;
   --heat:108,78,224;
   --hero:linear-gradient(120deg,#4f8ff7 0%,#6c5ce7 55%,#9b6cf0 100%);
   --radius:20px;
@@ -51,7 +51,7 @@ window.TDL_FIREBASE = {
   --good:#5fdc9c; --bad:#ff7aa8;
   --gold:#c6b2ff; --gold-soft:#2c2360;
   --p-alissa:#c3acff; --p-colton:#8a5ef0; --p-will:#6ee7a8; --p-tess:#22a866; --p-sophie:#86d2ff; --p-tyler:#4f7ff0;
-  --t-X:#3a335f; --t-P:#4a2aa8; --t-TC:#5b3cc4; --t-S:#7253df; --t-R:#8f74ef; --t-DC:#b29dfb; --t-OK:#dcd0ff;
+  --t-X:#000000; --t-P:#8f8aa6; --t-TC:#b9875a; --t-S:#6aa2ff; --t-R:#ff6b6e; --t-DC:#a985ff; --t-OK:#f5c84c;
   --heat:150,120,255;
   --hero:linear-gradient(120deg,#2b4fb0 0%,#4a35b0 55%,#6b3fb8 100%);
   }
@@ -65,7 +65,7 @@ window.TDL_FIREBASE = {
   --good:#5fdc9c; --bad:#ff7aa8;
   --gold:#c6b2ff; --gold-soft:#2c2360;
   --p-alissa:#c3acff; --p-colton:#8a5ef0; --p-will:#6ee7a8; --p-tess:#22a866; --p-sophie:#86d2ff; --p-tyler:#4f7ff0;
-  --t-X:#3a335f; --t-P:#4a2aa8; --t-TC:#5b3cc4; --t-S:#7253df; --t-R:#8f74ef; --t-DC:#b29dfb; --t-OK:#dcd0ff;
+  --t-X:#000000; --t-P:#8f8aa6; --t-TC:#b9875a; --t-S:#6aa2ff; --t-R:#ff6b6e; --t-DC:#a985ff; --t-OK:#f5c84c;
   --heat:150,120,255;
   --hero:linear-gradient(120deg,#2b4fb0 0%,#4a35b0 55%,#6b3fb8 100%);
 }
@@ -154,6 +154,7 @@ tbody tr:last-child td{border-bottom:0}
 .chart .empty{color:var(--ink-2);font-size:13px;padding:24px 0;text-align:center}
 .stackbar{display:flex;gap:2px;height:24px;width:100%;}
 .stackbar div{height:100%;min-width:0}
+.stackbar .seg-X,.legend i.lx{box-shadow:inset 0 0 0 1px var(--ring)}
 .stackbar div:first-child{border-radius:12px 0 0 12px}
 .stackbar div:last-child{border-radius:0 12px 12px 0}
 .stackbar div:only-child{border-radius:12px}
@@ -1586,7 +1587,7 @@ function renderKrillion(){
     const bar = h("div",{class:"stackbar"});
     if (o.picked) for (const c of order) {
       const n = o.counts[c]; if (!n) continue;
-      const seg = h("div",{style:`flex:${n} 1 0;background:var(--t-${c})`});
+      const seg = h("div",{class:"seg-" + c, style:`flex:${n} 1 0;background:var(--t-${c})`});
       hoverTip(seg, `${PMAP[o.p].name} · ${TMAP[c].name}`, () => [{label:"Answers", value:String(n)},{label:"Share", value:pct(n,o.picked)}]);
       bar.append(seg);
     } else bar.append(h("div",{style:"flex:1;background:var(--line)"}));
