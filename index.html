@@ -181,6 +181,33 @@ tbody tr:last-child td{border-bottom:0}
 @keyframes scFall{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--drift),calc(100vh + 140px)) rotate(var(--spin))}}
 @keyframes scPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}20%{transform:translate(-50%,-50%) scale(.95) rotate(-2deg)}26%,30%,34%{filter:brightness(1.6)}28%,32%{filter:brightness(1)}30%{transform:translate(-50%,-50%) scale(1) rotate(0)}82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.05)}}
 .sc-tag{margin-left:6px;background:rgba(224,71,76,.12);color:var(--t-R);box-shadow:0 0 0 1px rgba(224,71,76,.35)}
+.recap-hero{display:flex;align-items:center;gap:16px;padding:22px 24px;border-radius:24px;background:var(--hero);color:#fff;box-shadow:var(--shadow);margin-bottom:6px;overflow:hidden;position:relative}
+.recap-hero h2{margin:2px 0 6px;font-size:26px;font-weight:600}
+.recap-hero p{margin:0;opacity:.92;font-weight:600}
+.recap-kicker{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.recap-trophy{margin-left:auto;font-size:64px;animation:bob 3.5s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.recap-h{display:flex;align-items:center;gap:8px;font-size:17px;margin:22px 0 10px;color:var(--accent)}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:14px}
+.award{display:flex;gap:14px;align-items:flex-start;background:var(--surface);border-radius:20px;padding:16px;box-shadow:0 0 0 1px var(--ring),var(--shadow);animation:awardIn .5s ease-out both}
+.awards .award:nth-child(2){animation-delay:.08s}.awards .award:nth-child(3){animation-delay:.16s}.awards .award:nth-child(4){animation-delay:.24s}
+@keyframes awardIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.medal{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:var(--accent-soft);box-shadow:inset 0 0 0 3px rgba(255,255,255,.6),0 0 0 2px var(--ring)}
+.t-steady .medal{background:linear-gradient(135deg,#d9ecff,#b9d6ff)}
+.t-coaster .medal{background:linear-gradient(135deg,#ffe0ef,#ffc2dc)}
+.t-rocket .medal{background:linear-gradient(135deg,#e6dcff,#cbb8ff)}
+.t-gold .medal{background:linear-gradient(135deg,#fff3c4,#ffd86b)}
+.award-title{font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:14.5px;color:var(--ink-2)}
+.award-who{font-size:17px;margin:4px 0 2px}
+.award-big{font-family:Fredoka,Nunito,sans-serif;font-size:30px;font-weight:600;color:var(--accent);line-height:1.1}
+.award-stat{font-size:12.5px;color:var(--ink-2);font-weight:600}
+.award-empty{font-size:13px;color:var(--ink-3);margin-top:4px;font-weight:600}
+.squid-wall{margin-top:22px;background:linear-gradient(160deg,var(--surface) 55%,rgba(224,71,76,.10))}
+.squid-list{display:grid;gap:10px}
+.squid-item{padding:10px 12px;border-radius:14px;background:var(--surface-2);box-shadow:0 0 0 1px var(--ring)}
+.recap-foot{text-align:center;margin:26px 0 10px;font-family:Fredoka,Nunito,sans-serif;font-size:20px;font-weight:600;color:var(--accent)}
+.recap-wait{text-align:center;padding:40px 20px}
+.recap-wait h2{justify-content:center;font-size:26px;color:var(--accent)}
+.wait-art{font-size:56px;margin-bottom:6px;animation:bob 3.5s ease-in-out infinite}
 .qlist{margin:0;padding-left:20px;font-size:13.5px}.qlist li{margin:2px 0}
 textarea.bigpaste{min-height:150px;font-size:13.5px;line-height:1.5}
 .weight{color:var(--ink-3);font-size:12px}
@@ -239,6 +266,7 @@ textarea.bigpaste{min-height:150px;font-size:13.5px;line-height:1.5}
     <section class="view" id="view-standings"></section>
     <section class="view" id="view-maptap"></section>
     <section class="view" id="view-krillion"></section>
+    <section class="view" id="view-recap"></section>
     <section class="view" id="view-history"></section>
   </main>
 </div>
@@ -760,7 +788,7 @@ function lineChart(series, {yMax, unit=""} = {}){
 }
 
 /* ---------------- UI scaffolding ---------------- */
-const TABS = [["today","Today"],["submit","Submit scores"],["standings","Standings"],["maptap","MapTap"],["krillion","Krillion"],["history","History"]];
+const TABS = [["today","Today"],["submit","Submit scores"],["standings","Standings"],["maptap","MapTap"],["krillion","Krillion"],["recap","Weekly recap"],["history","History"]];
 function buildTabs(){
   const nav = $("tabs");
   nav.replaceChildren(...TABS.map(([id,label]) => h("button",{role:"tab", "aria-selected": String(state.view===id), onclick:() => setView(id)}, label)));
@@ -830,7 +858,7 @@ function renderAll(fromData){
 }
 function renderView(v){
   try {
-    ({today:renderToday, submit:renderSubmit, standings:renderStandings, maptap:renderMapTap, krillion:renderKrillion, history:renderHistory})[v]();
+    ({today:renderToday, submit:renderSubmit, standings:renderStandings, maptap:renderMapTap, krillion:renderKrillion, recap:renderRecap, history:renderHistory})[v]();
   } catch (e) { console.error(e); $("view-"+v).replaceChildren(h("div",{class:"card"}, "Something went wrong rendering this view: " + (e && e.message))); }
 }
 function loadingCard(){ return h("div",{class:"card muted"}, state.mode === "pending" ? "Connecting to the shared scoreboard…" : "Loading scores…"); }
@@ -1736,6 +1764,114 @@ function renderKrillion(){
       h("div",{class:"card"}, h("h2",null,"Krillion points over time"), h("p",{class:"hint"},"Out of 700 (7,000 m)."), lineChart(seriesFor("krillion", state.range), {yMax:KR_MAX})),
       h("div",{class:"card"}, h("h2",null,"Deep Cut hall of fame"), h("p",{class:"hint"},"Every Deep Cut and One in a Krillion answer logged, newest first."), logTable,
         log.length > hofLimit ? h("div",{style:"margin-top:10px;text-align:center"}, h("button",{class:"btn ghost small", onclick:() => { hofLimit += 60; renderKrillion(); }}, `Show more (${log.length - hofLimit} left)`)) : null)));
+}
+
+/* ---------------- Weekly recap (weeks run Sunday to Saturday; a week's recap opens on the Sunday after) ---------------- */
+const weekStartOf = d => addDays(d, -parseYmd(d).getDay());
+const latestRecapWeek = () => addDays(weekStartOf(today()), -7);
+let recapWeek = null;
+const sd = a => { if (a.length < 2) return 0; const m = a.reduce((x,y)=>x+y,0)/a.length; return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(a.length-1)); };
+const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+function weekEntries(ws, game){
+  const out = {}; // pid -> [{d, e}]
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(ws, i), day = state.days[d];
+    for (const p of PLAYERS) { const e = entry(day, game, p.id); if (e) (out[p.id] = out[p.id] || []).push({d, e}); }
+  }
+  return out;
+}
+function pickBest(list, key, dir){
+  // list of objects with numeric key; returns all tied for best
+  if (!list.length) return [];
+  const best = dir === "min" ? Math.min(...list.map(o => o[key])) : Math.max(...list.map(o => o[key]));
+  return list.filter(o => Math.abs(o[key] - best) < 1e-9);
+}
+const names = list => list.map((o,i) => [i ? (i === list.length - 1 ? " & " : ", ") : "", who(o.p)]);
+function awardCard(icon, title, theme, body){
+  return h("div",{class:"award " + theme}, h("div",{class:"medal", "aria-hidden":"true"}, icon), h("div",{class:"award-body"}, h("div",{class:"award-title"}, title), body));
+}
+function noAward(text){ return h("div",{class:"award-empty"}, text); }
+function recapGame(ws, game){
+  const G = GAMES[game].name, MIN = 3;
+  const cur = weekEntries(ws, game), prev = weekEntries(addDays(ws, -7), game);
+  const rows = PLAYERS.filter(p => cur[p.id]).map(p => { const sc = cur[p.id].map(x => x.e.score); return {p:p.id, n:sc.length, avg:avg(sc), sd:sd(sc), lo:Math.min(...sc), hi:Math.max(...sc)}; });
+  const qual = rows.filter(r => r.n >= MIN);
+  const cards = [];
+  // consistent
+  if (qual.length) {
+    const w = pickBest(qual, "sd", "min"), r = w[0];
+    cards.push(awardCard("\u{1F3AF}", `Most consistent · ${G}`, "t-steady", [h("div",{class:"award-who"}, names(w)), h("div",{class:"award-stat"}, `Scores stayed within ${fmt(r.lo)}–${fmt(r.hi)} (± ${fmt(r.sd,1)}) over ${r.n} days`)]));
+    const u = pickBest(qual, "sd", "max"), ru = u[0];
+    cards.push(awardCard("\u{1F3A2}", `Most up and down · ${G}`, "t-coaster", [h("div",{class:"award-who"}, names(u)), h("div",{class:"award-stat"}, `Swung from ${fmt(ru.lo)} to ${fmt(ru.hi)} (± ${fmt(ru.sd,1)})`)]));
+  } else {
+    cards.push(awardCard("\u{1F3AF}", `Most consistent · ${G}`, "t-steady", noAward(`Nobody played ${MIN}+ days of ${G} this week.`)));
+    cards.push(awardCard("\u{1F3A2}", `Most up and down · ${G}`, "t-coaster", noAward(`Nobody played ${MIN}+ days of ${G} this week.`)));
+  }
+  // improved
+  const imp = PLAYERS.filter(p => (cur[p.id]||[]).length >= 2 && (prev[p.id]||[]).length >= 2).map(p => {
+    const a = avg(cur[p.id].map(x => x.e.score)), b = avg(prev[p.id].map(x => x.e.score));
+    return {p:p.id, gain:a-b, a, b};
+  });
+  if (imp.length && Math.max(...imp.map(o => o.gain)) > 0) {
+    const w = pickBest(imp, "gain", "max"), r = w[0];
+    cards.push(awardCard("\u{1F680}", `Most improved · ${G}`, "t-rocket", [h("div",{class:"award-who"}, names(w)), h("div",{class:"award-stat"}, `Average up ${fmt(r.gain,1)} points: ${fmt(r.b,0)} → ${fmt(r.a,0)}`)]));
+  } else cards.push(awardCard("\u{1F680}", `Most improved · ${G}`, "t-rocket", noAward(imp.length ? "Nobody beat last week's average — tough week!" : "Unlocks when someone plays 2+ days in back-to-back weeks.")));
+  // highest single score
+  const all = rows.length ? PLAYERS.flatMap(p => (cur[p.id]||[]).map(x => ({p:p.id, d:x.d, score:x.e.score}))) : [];
+  if (all.length) {
+    const w = pickBest(all, "score", "max");
+    const detail = w.map(o => fmtDay(o.d)).filter((v,i,a) => a.indexOf(v) === i).join(", ");
+    cards.push(awardCard(game === "maptap" ? "\u{1F30D}" : "\u{1F3C6}", `Highest ${G} of the week`, "t-gold", [h("div",{class:"award-who"}, names(w.filter((o,i,a) => a.findIndex(q => q.p === o.p) === i))), h("div",{class:"award-big"}, fmt(w[0].score), game === "krillion" ? h("span",{class:"small muted"}, ` pts · ${fmt(w[0].score*10)} m`) : h("span",{class:"small muted"}, " / 1,000")), h("div",{class:"award-stat"}, detail)]));
+  }
+  return {cards, played: rows.reduce((a,r)=>a+r.n,0)};
+}
+function renderRecap(){
+  const el = $("view-recap");
+  if (!state.loaded) { put(el, loadingCard()); return; }
+  const latest = latestRecapWeek();
+  if (!recapWeek || recapWeek > latest) recapWeek = latest;
+  const ws = recapWeek, we = addDays(ws, 6);
+  const hasData = [...Array(7)].some((_,i) => { const day = state.days[addDays(ws,i)]; return PLAYERS.some(p => entry(day,"maptap",p.id) || entry(day,"krillion",p.id)); });
+  const earliest = sortedDates()[0];
+  const canPrev = earliest && earliest < ws;
+  const label = `${parseYmd(ws).toLocaleDateString("en-US",{month:"short",day:"numeric"})} – ${parseYmd(we).toLocaleDateString("en-US",{month:"short",day:"numeric", year:"numeric"})}`;
+  const nav = h("div",{class:"toolbar"},
+    h("div",{class:"datenav"},
+      h("button",{class:"btn ghost", "aria-label":"Previous week", disabled: !canPrev, onclick:() => { recapWeek = addDays(ws,-7); renderRecap(); }}, "‹"),
+      h("span",{class:"tag", style:"font-size:13px;padding:6px 12px"}, `Week of ${label}`),
+      h("button",{class:"btn ghost", "aria-label":"Next week", disabled: ws >= latest, onclick:() => { recapWeek = addDays(ws,7); renderRecap(); }}, "›")),
+    h("span",{class:"spacer"}),
+    h("span",{class:"small muted"}, "Weeks run Sunday to Saturday. Each recap opens the Sunday after."));
+  if (!hasData) {
+    const isLatest = ws === latest;
+    put(el, nav, h("div",{class:"card recap-wait"},
+      h("div",{class:"wait-art", "aria-hidden":"true"}, "\u23F3"),
+      h("h2",null, isLatest ? "Come back on Sunday!" : "No scores that week."),
+      h("p",{class:"muted"}, isLatest ? `The next recap covers ${fmtDay(addDays(weekStartOf(today()),0))} – ${fmtDay(addDays(weekStartOf(today()),6))} and opens ${fmtDay(addDays(weekStartOf(today()),7), true)}.` : "Try another week.")));
+    return;
+  }
+  const mt = recapGame(ws, "maptap"), kr = recapGame(ws, "krillion");
+  // squid cities
+  const squids = [];
+  for (let i = 0; i < 7; i++) { const d = addDays(ws,i), day = state.days[d]; for (const p of PLAYERS) { const e = entry(day,"krillion",p.id); if (isSquidCity(e)) squids.push({d, p:p.id, e}); } }
+  const squidSection = h("div",{class:"card squid-wall"},
+    h("h2",null, "\u{1F991} Squid City sightings"),
+    squids.length ? h("div",{class:"squid-list"}, squids.map(x => h("div",{class:"squid-item"},
+      h("div",{class:"row"}, who(x.p), h("span",{class:"small muted"}, fmtDay(x.d)), h("span",{class:"spacer"}), h("b",null, `${rareCount(x.e)} Rares · ${fmt(x.e.score)} pts`)),
+      h("div",{class:"emoji-row", style:"font-size:22px;margin:6px 0 2px"}, (x.e.tiers||[]).map(t => h("span",{class:"tier-emoji"}, t && TMAP[t] ? TMAP[t].emoji : "·"))),
+      (x.e.answers||[]).some(Boolean) ? h("div",{class:"small muted"}, (x.e.tiers||[]).map((t,i) => t === "R" && x.e.answers[i] ? x.e.answers[i] : null).filter(Boolean).join(" · ")) : null)))
+      : h("p",{class:"muted"}, "No Squid Cities this week. The squids are waiting\u2026"));
+  // week summary
+  const days = new Set(); for (let i=0;i<7;i++){ const d=addDays(ws,i); if (PLAYERS.some(p => entry(state.days[d],"maptap",p.id)||entry(state.days[d],"krillion",p.id))) days.add(d); }
+  const hero = h("div",{class:"recap-hero"},
+    h("div",null, h("div",{class:"recap-kicker"}, "Weekly recap"), h("h2",null, `The week of ${label}`),
+      h("p",null, `${mt.played} MapTaps and ${kr.played} Krillion dives over ${days.size} day${days.size===1?"":"s"}` + (squids.length ? `, plus ${squids.length} Squid Cit${squids.length===1?"y":"ies"}` : "") + ". Here are the awards.")),
+    h("div",{class:"recap-trophy", "aria-hidden":"true"}, "\u{1F3C6}"));
+  put(el, nav, hero,
+    h("h3",{class:"recap-h"}, gameIcon("maptap"), "MapTap awards"), h("div",{class:"awards"}, mt.cards),
+    h("h3",{class:"recap-h"}, gameIcon("krillion"), "Krillion awards"), h("div",{class:"awards"}, kr.cards),
+    squidSection,
+    h("div",{class:"recap-foot"}, "Check back in again next week!"));
 }
 
 /* ---------------- History ---------------- */
