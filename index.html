@@ -173,6 +173,14 @@ tbody tr:last-child td{border-bottom:0}
 .details .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px}
 .details .form-rounds input[type=text]{width:100%}
 .details.done{display:flex;align-items:center;gap:12px;padding:12px 16px;box-shadow:0 0 0 1px var(--ring),var(--shadow);background:var(--surface)}
+#squid-city{position:fixed;inset:0;z-index:80;pointer-events:auto;overflow:hidden;cursor:pointer}
+#squid-city .sc-banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;animation:scPop 4.6s ease-out forwards;pointer-events:none}
+#squid-city .sc-title{font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:clamp(48px,11vw,128px);line-height:1;letter-spacing:.02em;color:#fff;background:linear-gradient(120deg,#ff5f7e,#e0474c 40%,#a03cd6);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 0 rgba(60,20,90,.35)) drop-shadow(0 10px 30px rgba(224,71,76,.45));white-space:nowrap}
+#squid-city .sc-sub{margin-top:10px;font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:clamp(16px,3vw,24px);color:#fff;background:rgba(58,29,145,.75);display:inline-block;padding:6px 16px;border-radius:999px}
+#squid-city .sc-squid{position:absolute;top:-70px;animation-name:scFall;animation-timing-function:cubic-bezier(.35,.1,.6,1);animation-fill-mode:forwards;will-change:transform;pointer-events:none}
+@keyframes scFall{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--drift),calc(100vh + 140px)) rotate(var(--spin))}}
+@keyframes scPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(3deg)}20%{transform:translate(-50%,-50%) scale(.95) rotate(-2deg)}26%,30%,34%{filter:brightness(1.6)}28%,32%{filter:brightness(1)}30%{transform:translate(-50%,-50%) scale(1) rotate(0)}82%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.05)}}
+.sc-tag{margin-left:6px;background:rgba(224,71,76,.12);color:var(--t-R);box-shadow:0 0 0 1px rgba(224,71,76,.35)}
 .qlist{margin:0;padding-left:20px;font-size:13.5px}.qlist li{margin:2px 0}
 textarea.bigpaste{min-height:150px;font-size:13.5px;line-height:1.5}
 .weight{color:var(--ink-3);font-size:12px}
@@ -776,7 +784,45 @@ function rangeSelect(){
   sel.value = state.range;
   return h("label",{class:"inline"}, "Range", sel);
 }
+/* ---------------- Squid City: 5+ Rare answers in one dive ---------------- */
+const SQUID_MIN = 5;
+const rareCount = e => (e && Array.isArray(e.tiers) ? e.tiers.filter(t => t === "R").length : 0);
+const isSquidCity = e => rareCount(e) >= SQUID_MIN;
+function squidCity(pid, n){
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const old = document.getElementById("squid-city"); if (old) old.remove();
+  const layer = h("div",{id:"squid-city", "aria-live":"polite", role:"status"});
+  const banner = h("div",{class:"sc-banner"}, h("div",{class:"sc-title"}, "SQUID CITY!"), h("div",{class:"sc-sub"}, `${PMAP[pid] ? PMAP[pid].name : "Someone"} caught ${n} Rares`));
+  layer.append(banner);
+  if (!reduce) {
+    const W = window.innerWidth;
+    for (let i = 0; i < 46; i++) {
+      const sq = h("span",{class:"sc-squid", "aria-hidden":"true"}, "\u{1F991}");
+      const size = 22 + Math.random()*30, dur = 2.2 + Math.random()*1.8, delay = Math.random()*1.6;
+      sq.style.cssText = `left:${Math.random()*(W-30)}px;font-size:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;--spin:${(Math.random()*540-270).toFixed(0)}deg;--drift:${(Math.random()*120-60).toFixed(0)}px`;
+      layer.append(sq);
+    }
+  }
+  layer.addEventListener("click", () => layer.remove());
+  document.body.append(layer);
+  setTimeout(() => layer.remove(), reduce ? 2600 : 4800);
+}
+function checkSquidCity(){
+  // celebrate today's Squid City dives once per viewer
+  const d = today(), day = state.days[d]; if (!day) return;
+  const seen = new Set(LS.get("tdl-squid-seen", []));
+  for (const p of PLAYERS) {
+    const e = entry(day, "krillion", p.id), key = d + "|" + p.id;
+    if (isSquidCity(e) && !seen.has(key)) {
+      seen.add(key); LS.set("tdl-squid-seen", [...seen].slice(-60));
+      squidCity(p.id, rareCount(e));
+      return;
+    }
+  }
+}
+
 function renderAll(fromData){
+  if (fromData) setTimeout(checkSquidCity, 300);
   if (fromData && state.view === "submit") { refreshSubmitStatus(); return; }
   const ae = document.activeElement;
   if (fromData && state.view === "today" && ae && ae.closest && ae.closest(".details")) return;
@@ -835,7 +881,7 @@ function gameResultCard(date, game){
       }
       return h("tr",null,
         h("td",null, h("span",{class:"rank"+(x.rank===1 && r.length>1 ?" r1":"")}, x.rank)),
-        h("td",null, who(x.p)),
+        h("td",null, who(x.p), game === "krillion" && isSquidCity(x.e) ? h("span",{class:"tag sc-tag", title:`${rareCount(x.e)} Rare answers`}, "\u{1F991} Squid City") : null),
         h("td",null, detail),
         h("td",{class:"num"}, h("b",null, fmt(x.score))),
         game === "krillion" ? h("td",{class:"num small muted"}, fmt(x.score*10)+" m") : null);
@@ -1453,6 +1499,11 @@ async function saveKrillion(){
     await writePatch(date, patch);
     form.dirty.krillion = false;
     form.krMsg.className = "msg ok"; form.krMsg.textContent = `Saved ${PMAP[pid].name}'s Krillion: ${Math.round(score)} pts.`;
+    const nR = tiers.filter(t => t === "R").length;
+    if (nR >= SQUID_MIN) {
+      if (date === today()) { const seen = new Set(LS.get("tdl-squid-seen", [])); seen.add(date + "|" + pid); LS.set("tdl-squid-seen", [...seen].slice(-60)); }
+      squidCity(pid, nR);
+    }
     return true;
   } catch (e) { form.krMsg.className = "msg err"; form.krMsg.textContent = saveErr(e); return false; }
   finally { form.krSave.disabled = state.canWrite === false; refreshSubmitStatus(); }
