@@ -1118,13 +1118,14 @@ function buildSubmit(){
   form.date = h("input",{type:"date", value: pendingSubmitDate || today()});
   pendingSubmitDate = null;
   form.existing = h("div",{class:"small muted"});
-  form.player.addEventListener("change", () => loadForm(true));
-  form.date.addEventListener("change", () => { if (validDate(form.date.value)) loadForm(true); });
+  // switching player or date keeps whatever is in the paste box applied to the new choice
+  form.player.addEventListener("change", () => { loadForm(true); if (form.paste.value.trim()) onPaste(); });
+  form.date.addEventListener("change", () => { if (validDate(form.date.value)) { loadForm(true); if (form.paste.value.trim()) onPaste(); } });
 
   /* One paste box for both games */
   form.paste = h("textarea",{class:"bigpaste", placeholder:"Paste both share texts here, straight from the games:\n\nwww.maptap.gg December 8\n100🎯 81✨ 86🎓 98🔥 88🎉\nFinal score: 911\n\nKrillion #146 🦐\n415\n🦑🏮🐟🫧🏮🏮🦑\n\nYou can also paste Krillion's THE CATCH round recap to log your answers and the day's questions."});
   form.pasteMsg = h("div",{class:"small muted", style:"margin-top:6px"});
-  form.saveBoth = h("button",{class:"btn", onclick: saveBoth}, "Save both");
+  form.saveBoth = h("button",{class:"btn", onclick: saveBoth}, "Save");
   form.paste.addEventListener("input", onPaste);
   form.detailsWrap = h("div",{style:"margin-bottom:16px"});
 
@@ -1184,7 +1185,7 @@ function buildSubmit(){
   put(el, 
     h("div",{class:"card", style:"margin-bottom:16px"},
       h("div",{class:"row"}, h("label",{class:"inline"},"Player", form.player), h("label",{class:"inline"},"Date", form.date), h("span",{class:"spacer"}), form.existing),
-      h("h3",null,"Paste your results"),
+      h("h3",null,"Paste results"),
       form.paste, form.pasteMsg,
       h("div",{class:"row", style:"margin-top:10px"}, form.saveBoth, h("span",{class:"small muted"},"Or fill in and save each game below."))),
     form.detailsWrap,
@@ -1243,7 +1244,7 @@ function onPaste(){
   if (krGot.length) parts.push("Krillion: " + krGot.join(", "));
   if (mtGot.length && !mt.places && !detailsState(state.days[form.date.value]).mtDone) notes.push("Nobody has entered today's MapTap locations yet — add them in the puzzle details box below.");
   form.pasteMsg.className = "small " + (parts.length ? "" : "muted");
-  form.pasteMsg.textContent = text.trim() ? (parts.length ? "Read " + parts.join(" · ") + "." : "Couldn't find a MapTap or Krillion result in that text.") + (notes.length ? " " + notes.join(" ") : "") : "";
+  form.pasteMsg.textContent = text.trim() ? (parts.length ? `Read for ${PMAP[form.player.value].name} — ` + parts.join(" · ") + ". Check the Player menu is right before saving." : "Couldn't find a MapTap or Krillion result in that text.") + (notes.length ? " " + notes.join(" ") : "") : "";
 }
 async function saveBoth(){
   const doMt = form.mtFinal.value !== "", doKr = form.krTotal.value !== "";
@@ -1313,6 +1314,9 @@ function refreshSubmitStatus(){
   parts.push(mt ? `MapTap saved (${mt.score})` : "No MapTap yet");
   parts.push(kr ? `Krillion saved (${kr.score})` : "No Krillion yet");
   form.existing.textContent = `${PMAP[pid].name}, ${fmtDay(form.date.value)}: ` + parts.join(" · ");
+  form.saveBoth.textContent = `Save for ${PMAP[pid].name}`;
+  form.mtSave.textContent = `Save MapTap for ${PMAP[pid].name}`;
+  form.krSave.textContent = `Save Krillion for ${PMAP[pid].name}`;
   form.mtDel.style.display = mt ? "" : "none";
   form.krDel.style.display = kr ? "" : "none";
   const blocked = state.canWrite === false || state.mode === "pending";
