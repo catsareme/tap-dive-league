@@ -143,6 +143,8 @@ tbody tr:last-child td{border-bottom:0}
 .waiting{font-size:12.5px;color:var(--ink-2);margin-top:8px;font-weight:600}
 .chips{display:inline-flex;gap:3px}
 .chip{width:14px;height:14px;border-radius:5px;display:inline-block}
+.emoji-row{gap:1px;font-size:17px;line-height:1;letter-spacing:0;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;white-space:nowrap}
+.tier-emoji{display:inline-block;width:1.15em;text-align:center}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--ink-2);margin:4px 0 8px;font-weight:700}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:14px;height:12px;border-radius:4px;display:inline-block}
@@ -257,13 +259,13 @@ const CMAP = Object.fromEntries(COUPLES.map(c => [c.id, c]));
 const MT_WEIGHTS = [1,1,2,3,3];          // MapTap final = R1 + R2 + 2*R3 + 3*R4 + 3*R5 (max 1000)
 const MT_MAX = 1000, KR_MAX = 700;
 const TIERS = [                           // Krillion rarity tiers
-  {code:"OK", name:"One in a Krillion", pts:100},
-  {code:"DC", name:"Deep Cut", pts:85},
-  {code:"R",  name:"Rare", pts:60},
-  {code:"S",  name:"Schooler", pts:30},
-  {code:"TC", name:"Too Clever", pts:15},
-  {code:"P",  name:"Plankton", pts:10},
-  {code:"X",  name:"Miss / no answer", pts:0},
+  {code:"OK", name:"One in a Krillion", pts:100, emoji:"\u{1F31F}"},
+  {code:"DC", name:"Deep Cut", pts:85, emoji:"\u{1F3EE}"},
+  {code:"R",  name:"Rare", pts:60, emoji:"\u{1F991}"},
+  {code:"S",  name:"Schooler", pts:30, emoji:"\u{1F41F}"},
+  {code:"TC", name:"Too Clever", pts:15, emoji:"\u{1F921}"},
+  {code:"P",  name:"Plankton", pts:10, emoji:"\u{1FAE7}"},
+  {code:"X",  name:"Miss / no answer", pts:0, emoji:"\u2B1B"},
 ];
 const TMAP = Object.fromEntries(TIERS.map(t => [t.code, t]));
 const TIER_ORDER_ASC = ["X","P","TC","S","R","DC","OK"];
@@ -807,7 +809,7 @@ function locationTags(day){
 function tierChips(e){
   const tiers = (e && Array.isArray(e.tiers)) ? e.tiers : [];
   if (!tiers.some(Boolean)) return null;
-  return h("span",{class:"chips", title: tiers.map(t => t && TMAP[t] ? TMAP[t].name : "—").join(" · ")}, tiers.map(t => h("i",{class:"chip", style:`background:${t ? `var(--t-${t})` : "var(--line)"}`})));
+  return h("span",{class:"chips emoji-row", title: tiers.map(t => t && TMAP[t] ? TMAP[t].name : "—").join(" · ")}, tiers.map(t => h("span",{class:"tier-emoji"}, t && TMAP[t] ? TMAP[t].emoji : "·")));
 }
 function gameResultCard(date, game){
   const day = state.days[date];
@@ -1066,7 +1068,7 @@ function buildSubmit(){
   form.krDive.addEventListener("input", () => form.dirty.krillion = true);
   form.krTiers = []; form.krAnswers = [];
   const krRows = Array.from({length:7}, (_,i) => {
-    const t = h("select",{"aria-label":`Prompt ${i+1} tier`}, h("option",{value:""},"—"), TIERS.map(x => h("option",{value:x.code}, `${x.name} (${x.pts})`)));
+    const t = h("select",{"aria-label":`Prompt ${i+1} tier`}, h("option",{value:""},"—"), TIERS.map(x => h("option",{value:x.code}, `${x.emoji} ${x.name} (${x.pts})`)));
     const a = h("input",{type:"text", placeholder:"Your answer", "aria-label":`Prompt ${i+1} answer`, autocomplete:"off"});
     t.addEventListener("change", () => { form.dirty.krillion = true; krRecalc(); });
     a.addEventListener("input", () => form.dirty.krillion = true);
@@ -1579,7 +1581,7 @@ function renderKrillion(){
   const ks = krillionStats(state.range);
   const kp = playerStats("krillion", state.range);
   const order = TIER_ORDER_ASC;
-  const legend = h("div",{class:"legend"}, [...order].reverse().map(c => h("span",null, h("i",{style:`background:var(--t-${c})`}), TMAP[c].name)));
+  const legend = h("div",{class:"legend"}, [...order].reverse().map(c => h("span",null, h("i",{style:`background:var(--t-${c})`}), `${TMAP[c].emoji} ${TMAP[c].name}`)));
   const bars = ks.map(o => {
     const bar = h("div",{class:"stackbar"});
     if (o.picked) for (const c of order) {
@@ -1602,7 +1604,7 @@ function renderKrillion(){
   const log = ks.flatMap(o => o.log).sort((a,b) => b.d.localeCompare(a.d) || a.i - b.i);
   const logTable = log.length ? h("div",{class:"tscroll"}, h("table",null,
     h("thead",null,h("tr",null,h("th",null,"Date"),h("th",null,"Player"),h("th",null,"Tier"),h("th",null,"Prompt"),h("th",null,"Answer"))),
-    h("tbody",null, log.slice(0,hofLimit).map(x => h("tr",null, h("td",{class:"small"}, fmtDay(x.d)), h("td",null,who(x.p)), h("td",null, h("span",{class:"tag", style: x.t==="OK" ? "box-shadow:0 0 0 1px var(--gold);color:var(--gold)" : ""}, TMAP[x.t].name)), h("td",{class:"small muted"}, x.q || `#${x.i+1}`), h("td",null, x.a || h("span",{class:"muted"},"—")))))))
+    h("tbody",null, log.slice(0,hofLimit).map(x => h("tr",null, h("td",{class:"small"}, fmtDay(x.d)), h("td",null,who(x.p)), h("td",null, h("span",{class:"tag", style: x.t==="OK" ? "box-shadow:0 0 0 1px var(--gold);color:var(--gold)" : ""}, `${TMAP[x.t].emoji} ${TMAP[x.t].name}`)), h("td",{class:"small muted"}, x.q || `#${x.i+1}`), h("td",null, x.a || h("span",{class:"muted"},"—")))))))
     : h("p",{class:"muted small"},"No Deep Cuts logged in this range yet.");
   put(el, 
     h("div",{class:"toolbar"}, rangeSelect()),
