@@ -895,8 +895,8 @@ function gameResultCard(date, game){
     card.append(h("h3",null,"Couples (partners' scores added)"));
     card.append(h("table",null, h("tbody",null, cr.map(x => h("tr",null,
       h("td",null, h("span",{class:"rank"+(x.rank===1?" r1":"")}, x.rank)),
-      h("td",null, coupleWho(x.c), x.both ? null : h("span",{class:"tag"},"1 of 2 in")),
-      h("td",{class:"num"}, fmt(x.score, x.score % 1 ? 1 : 0)))))));
+      h("td",null, coupleWho(x.c)),
+      h("td",{class:"num", style:"white-space:nowrap"}, x.both ? null : h("span",{class:"tag", style:"margin:0 10px 0 0"},"1 of 2 in"), fmt(x.score, x.score % 1 ? 1 : 0)))))));
   }
   const extra = game === "maptap" ? locationTags(day) : questionList(day);
   if (extra) {
