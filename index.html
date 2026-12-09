@@ -174,6 +174,7 @@ tbody tr:last-child td{border-bottom:0}
 .details .form-rounds input[type=text]{width:100%}
 .details.done{display:flex;align-items:center;gap:12px;padding:12px 16px;box-shadow:0 0 0 1px var(--ring),var(--shadow);background:var(--surface)}
 #fx-layer{position:fixed;inset:0;z-index:80;pointer-events:auto;overflow:hidden;cursor:pointer;background:radial-gradient(ellipse at 50% 40%,rgba(30,14,70,.38),rgba(30,14,70,.12) 60%,transparent);animation:fxDim 4.8s ease-out forwards}
+#fx-layer .fx-chip{display:inline-block;white-space:nowrap;margin:2px 9px}
 @keyframes fxDim{0%{opacity:0}8%{opacity:1}85%{opacity:1}100%{opacity:0}}
 #fx-layer .fx-banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;animation:scPop 4.6s ease-out forwards;pointer-events:none;z-index:2;width:max-content;max-width:96vw}
 #fx-layer .fx-title{font-family:Fredoka,Nunito,sans-serif;font-weight:700;font-size:clamp(40px,10vw,120px);line-height:1;letter-spacing:.02em;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;white-space:nowrap;-webkit-text-stroke:2px rgba(45,20,100,.55);paint-order:stroke fill}
@@ -856,7 +857,7 @@ function nextFx(){
   const title = h("div",{class:"fx-title"}, cfg.title);
   title.style.backgroundImage = cfg.grad;
   title.style.filter = `drop-shadow(0 4px 0 rgba(60,20,90,.35)) drop-shadow(0 10px 30px ${cfg.glow})`;
-  layer.append(h("div",{class:"fx-banner"}, title, job.sub ? h("div",{class:"fx-sub"}, job.sub) : null));
+  layer.append(h("div",{class:"fx-banner"}, title, job.sub ? h("div",{class:"fx-sub"}, Array.isArray(job.sub) ? job.sub.map(x => h("span",{class:"fx-chip"}, x)) : job.sub) : null));
   if (!reduce) {
     const W = window.innerWidth, H = window.innerHeight;
     for (let i = 0; i < cfg.n; i++) {
@@ -888,7 +889,7 @@ function fxFor(day, d){
     if (okCount(kr)) { const i = kr.tiers.indexOf("OK"), a = kr.answers && kr.answers[i]; out.push({key:`krillion|${d}|${p.id}`, kind:"krillion", sub: a ? `${nm}: "${a}"` : `${nm} found ${okCount(kr) > 1 ? okCount(kr) + " answers" : "an answer"} nobody else did`}); }
     if (isBubbler(kr)) out.push({key:`bubbles|${d}|${p.id}`, kind:"bubbles", sub:`${nm} blew ${tierCount(kr,"P")} Plankton bubbles`});
     const b = bullseyes(mt);
-    if (b.length) out.push({key:`bullseye|${d}|${p.id}`, kind:"bullseye", sub:`${nm} hit 100 on round${b.length > 1 ? "s" : ""} ${b.join(" & ")}`});
+    if (b.length) out.push({key:`bullseye|${d}|${p.id}`, kind:"bullseye", pid:p.id, n:b.length});
   }
   for (const game of ["maptap","krillion"]) {
     const pc = powerCouple(day, game, d);
@@ -906,17 +907,24 @@ function powerCouple(day, game, d){
   const c = COUPLES.find(c => c.members.includes(top[0].p) && c.members.includes(top[1].p));
   return c ? c.id : null;
 }
+function playFx(list){
+  // all new bullseyes share one animation; everything else plays on its own
+  const be = list.filter(f => f.kind === "bullseye");
+  list.forEach(f => markFx(f.key));
+  if (be.length) {
+    const sub = be.map(f => `${PMAP[f.pid].name} ${"\u{1F3AF}".repeat(f.n)}`);
+    celebrate("bullseye", sub);
+  }
+  list.filter(f => f.kind !== "bullseye").forEach(f => celebrate(f.kind, f.sub, f.rain));
+}
 function checkCelebrations(){
   const d = today(), seen = fxSeen();
-  for (const f of fxFor(state.days[d], d)) if (!seen.has(f.key)) { markFx(f.key); celebrate(f.kind, f.sub, f.rain); }
+  playFx(fxFor(state.days[d], d).filter(f => !seen.has(f.key)));
 }
 function celebrateNow(date, pid, game){
-  // right after someone saves: play their own surprises immediately
+  // right after someone saves: play their surprises immediately (a MapTap save also rolls up any other unseen bullseyes that day)
   const day = state.days[date], seen = fxSeen();
-  for (const f of fxFor(day, date)) {
-    const mine = f.key.includes(`|${pid}`) && (game === "maptap" ? f.kind === "bullseye" : ["squid","krillion","bubbles"].includes(f.kind));
-    if (mine && !seen.has(f.key)) { markFx(f.key); celebrate(f.kind, f.sub, f.rain); }
-  }
+  playFx(fxFor(day, date).filter(f => !seen.has(f.key) && (game === "maptap" ? f.kind === "bullseye" : f.key.includes(`|${pid}`) && ["squid","krillion","bubbles"].includes(f.kind))));
 }
 
 function renderAll(fromData){
