@@ -1341,6 +1341,7 @@ function onPaste(){
     ct.tiers.forEach((t,i) => { form.krTiers[i].value = t || ""; });
     ct.answers.forEach((a,i) => { form.krAnswers[i].value = a || ""; });
     form.catchPicks = ct.picks && ct.picks.some(v => v != null) ? ct.picks : null;
+    form.krTotal.value = ct.score != null ? ct.score : "";
     const prompts = ct.prompts.slice();
     if (prompts.filter(Boolean).length === 7) {
       form.catchPrompts = prompts;
