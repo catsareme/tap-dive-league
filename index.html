@@ -192,6 +192,7 @@ tbody tr:last-child td{border-bottom:0}
 .ok-tag{margin-left:6px;background:rgba(245,190,40,.16);color:#a87400;box-shadow:0 0 0 1px rgba(232,177,0,.5)}
 .bub-tag{margin-left:6px;background:rgba(120,190,255,.15);color:var(--accent-2);box-shadow:0 0 0 1px rgba(79,143,247,.35)}
 .be-tag{margin-left:6px;background:rgba(255,77,94,.10);color:#d23a4a;box-shadow:0 0 0 1px rgba(255,77,94,.3);letter-spacing:-1px}
+@media (max-width:600px){td .sc-tag,td .ok-tag,td .bub-tag,td .pc-tag{display:table;margin:4px 0 0}}
 .pc-tag{margin-left:8px;background:linear-gradient(120deg,rgba(255,111,181,.15),rgba(160,124,245,.18));color:var(--accent)}
 .sc-tag{margin-left:6px;background:rgba(224,71,76,.12);color:var(--t-R);box-shadow:0 0 0 1px rgba(224,71,76,.35)}
 .recap-hero{display:flex;align-items:center;gap:16px;padding:22px 24px;border-radius:24px;background:var(--hero);color:#fff;box-shadow:var(--shadow);margin-bottom:6px;overflow:hidden;position:relative}
@@ -970,7 +971,7 @@ function gameResultCard(date, game){
       let detail;
       if (game === "maptap") {
         const c = (day.mt && day.mt.countries) || [];
-        detail = Array.isArray(e.rounds) && e.rounds.some(v => v != null) ? h("span",{class:"small muted"}, e.rounds.map((v,i) => v == null ? "–" : String(v)).join(" · ")) : null;
+        detail = Array.isArray(e.rounds) && e.rounds.some(v => v != null) ? h("span",{class:"small muted"}, e.rounds.map(v => v == null ? "–" : v === 100 ? "\u{1F3AF}" : String(v)).join(" · ")) : null;
         if (detail) hoverTip(detail, "Rounds", () => (e.rounds||[]).map((v,i) => ({label:`R${i+1}${c[i] ? " · "+c[i] : ""}`, value: v==null ? "–" : String(v)})));
       } else {
         detail = tierChips(e);
@@ -982,7 +983,7 @@ function gameResultCard(date, game){
           game === "krillion" && isSquidCity(x.e) ? h("span",{class:"tag sc-tag", title:`${rareCount(x.e)} Rare answers`}, "\u{1F991} Squid City") : null,
           game === "krillion" && okCount(x.e) ? h("span",{class:"tag ok-tag"}, "\u{1F31F} One in a Krillion") : null,
           game === "krillion" && isBubbler(x.e) ? h("span",{class:"tag bub-tag"}, "\u{1FAE7} Bubbler") : null,
-          game === "maptap" && bullseyes(x.e).length ? h("span",{class:"tag be-tag", title:`100 on round ${bullseyes(x.e).join(", ")}`}, "\u{1F3AF}".repeat(bullseyes(x.e).length)) : null),
+          null),
         h("td",null, detail),
         h("td",{class:"num"}, h("b",null, fmt(x.score))),
         game === "krillion" ? h("td",{class:"num small muted"}, fmt(x.score*10)+" m") : null);
@@ -1958,7 +1959,7 @@ function renderHistory(){
         r.length ? h("table",null, h("tbody",null, r.map(x => h("tr",null,
           h("td",null, h("span",{class:"rank"+(x.rank===1 && r.length>1?" r1":"")}, x.rank)),
           h("td",null, who(x.p)),
-          h("td",null, game === "krillion" ? tierChips(x.e) : h("span",{class:"small muted"}, Array.isArray(x.e.rounds) ? x.e.rounds.map(v => v==null?"–":v).join(" · ") : "")),
+          h("td",null, game === "krillion" ? tierChips(x.e) : h("span",{class:"small muted"}, Array.isArray(x.e.rounds) ? x.e.rounds.map(v => v==null ? "–" : v === 100 ? "\u{1F3AF}" : v).join(" · ") : "")),
           h("td",{class:"num"}, h("b",null, fmt(x.score))),
           h("td",{class:"num"}, h("button",{class:"btn ghost small", onclick:() => editEntry(x.p, d)}, "Edit"), " ", h("button",{class:"btn danger small", title:"Delete", onclick:() => deleteEntry(game, x.p, d)}, "×")))))) : h("p",{class:"muted small"},"No scores."),
         game === "maptap" ? locationTags(day) : null,
