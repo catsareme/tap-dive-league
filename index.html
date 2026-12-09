@@ -226,6 +226,7 @@ td.depth{white-space:nowrap}
 .recap-wait{text-align:center;padding:40px 20px}
 .recap-wait h2{justify-content:center;font-size:26px;color:var(--accent)}
 .wait-art{font-size:56px;margin-bottom:6px;animation:bob 3.5s ease-in-out infinite}
+.pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px;flex-wrap:wrap}
 .qlist{margin:0;padding-left:20px;font-size:13.5px}.qlist li{margin:2px 0}
 textarea.bigpaste{min-height:150px;font-size:13.5px;line-height:1.5}
 .weight{color:var(--ink-3);font-size:12px}
@@ -1816,7 +1817,8 @@ function krillionStats(range){
     return o;
   });
 }
-let hofLimit = 40;
+const HOF_PER = 10;
+let hofPage = 0;
 function renderKrillion(){
   const el = $("view-krillion");
   if (!state.loaded) { put(el, loadingCard()); return; }
@@ -1844,9 +1846,10 @@ function renderKrillion(){
       h("td",{class:"num"}, pct(o.counts.R + o.counts.DC + o.counts.OK, o.picked)),
       h("td",{class:"num"}, w.wins)); }))));
   const log = ks.flatMap(o => o.log).sort((a,b) => b.d.localeCompare(a.d) || a.i - b.i);
+  hofPage = Math.max(0, Math.min(hofPage, Math.ceil(log.length/HOF_PER) - 1));
   const logTable = log.length ? h("div",{class:"tscroll"}, h("table",null,
     h("thead",null,h("tr",null,h("th",null,"Date"),h("th",null,"Player"),h("th",null,"Tier"),h("th",null,"Prompt"),h("th",null,"Answer"))),
-    h("tbody",null, log.slice(0,hofLimit).map(x => h("tr",null, h("td",{class:"small"}, fmtDay(x.d)), h("td",null,who(x.p)), h("td",null, h("span",{class:"tag", style: x.t==="OK" ? "box-shadow:0 0 0 1px var(--gold);color:var(--gold)" : ""}, `${TMAP[x.t].emoji} ${TMAP[x.t].name}`)), h("td",{class:"small muted"}, x.q || `#${x.i+1}`), h("td",null, x.a || h("span",{class:"muted"},"—"), x.picks != null ? h("div",{class:"small muted"}, x.picks === 0 ? "Nobody else chose this" : `${fmt(x.picks)} other player${x.picks===1?"":"s"} chose this`) : null))))))
+    h("tbody",null, log.slice(hofPage*HOF_PER, hofPage*HOF_PER + HOF_PER).map(x => h("tr",null, h("td",{class:"small"}, fmtDay(x.d)), h("td",null,who(x.p)), h("td",null, h("span",{class:"tag", style: x.t==="OK" ? "box-shadow:0 0 0 1px var(--gold);color:var(--gold)" : ""}, `${TMAP[x.t].emoji} ${TMAP[x.t].name}`)), h("td",{class:"small muted"}, x.q || `#${x.i+1}`), h("td",null, x.a || h("span",{class:"muted"},"—"), x.picks != null ? h("div",{class:"small muted"}, x.picks === 0 ? "Nobody else chose this" : `${fmt(x.picks)} other player${x.picks===1?"":"s"} chose this`) : null))))))
     : h("p",{class:"muted small"},"No Deep Cuts logged in this range yet.");
   put(el, 
     h("div",{class:"toolbar"}, rangeSelect()),
@@ -1855,7 +1858,10 @@ function renderKrillion(){
       h("div",{class:"card"}, h("h2",null,"Rarity mix"), h("p",{class:"hint"},"Share of each player's answers by tier. Hover a segment for counts; the number on the right is answers logged."), legend, bars),
       h("div",{class:"card"}, h("h2",null,"Krillion points over time"), h("p",{class:"hint"},"Out of 700 (7,000 m)."), lineChart(seriesFor("krillion", state.range), {yMax:KR_MAX})),
       h("div",{class:"card"}, h("h2",null,"Deep Cut hall of fame"), h("p",{class:"hint"},"Every Deep Cut and One in a Krillion answer logged, newest first."), logTable,
-        log.length > hofLimit ? h("div",{style:"margin-top:10px;text-align:center"}, h("button",{class:"btn ghost small", onclick:() => { hofLimit += 60; renderKrillion(); }}, `Show more (${log.length - hofLimit} left)`)) : null)));
+        log.length > HOF_PER ? h("div",{class:"pager"},
+          h("button",{class:"btn ghost small", "aria-label":"Newer answers", disabled: hofPage === 0, onclick:() => { hofPage--; renderKrillion(); }}, "‹ Newer"),
+          h("span",{class:"small muted"}, `Page ${hofPage+1} of ${Math.ceil(log.length/HOF_PER)} · ${log.length} answers`),
+          h("button",{class:"btn ghost small", "aria-label":"Older answers", disabled: (hofPage+1)*HOF_PER >= log.length, onclick:() => { hofPage++; renderKrillion(); }}, "Older ›")) : null)));
 }
 
 /* ---------------- Weekly recap (weeks run Sunday to Saturday; a week's recap opens on the Sunday after) ---------------- */
