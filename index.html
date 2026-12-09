@@ -227,6 +227,10 @@ td.depth{white-space:nowrap}
 .recap-wait h2{justify-content:center;font-size:26px;color:var(--accent)}
 .wait-art{font-size:56px;margin-bottom:6px;animation:bob 3.5s ease-in-out infinite}
 .pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.today-head{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;margin:4px 0 12px}
+.details-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;border-radius:999px;background:var(--surface);box-shadow:0 0 0 1.5px var(--line),var(--shadow);font-size:13.5px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.details-pill svg{width:18px;height:18px}
+.details-pill .btn{padding:3px 12px}
 .qlist{margin:0;padding-left:20px;font-size:13.5px}.qlist li{margin:2px 0}
 textarea.bigpaste{min-height:150px;font-size:13.5px;line-height:1.5}
 .weight{color:var(--ink-3);font-size:12px}
@@ -1053,9 +1057,12 @@ function renderToday(){
     tile("Most Krillion wins this month", lead(ks,"wins"), o => `${o.wins} win${o.wins===1?"":"s"}`, "No wins yet"),
     tile("Most Deep Cuts + Gems this month", dcLead, o => `${o.counts.DC} deep cut${o.counts.DC===1?"":"s"}, ${o.counts.OK} one-in-a-krillion`, "None yet"));
   put(el, 
-    h("h2",{style:"margin:4px 0 12px;font-size:24px;font-weight:600;color:var(--accent)"}, fmtDay(date, true)),
+    h("div",{class:"today-head"},
+      h("h2",{style:"margin:0;font-size:24px;font-weight:600;color:var(--accent)"}, fmtDay(date, true)),
+      detailsComplete(date) ? h("div",{class:"details-pill"}, checkSvg(), h("span",null,"Puzzle details entered"),
+        h("button",{class:"btn ghost small", onclick:() => { startDetailsEdit(date); renderToday(); }}, "Edit")) : null),
     nav, dd,
-    h("div",{style:"margin-bottom:18px"}, detailsBox(date, () => renderToday())),
+    detailsComplete(date) ? null : h("div",{style:"margin-bottom:18px"}, detailsBox(date, () => renderToday())),
     h("div",{class:"grid g2"}, gameResultCard(date,"maptap"), gameResultCard(date,"krillion")),
     tiles);
 }
@@ -1503,6 +1510,14 @@ function krQLabel(i){
   return q || "—";
 }
 const checkSvg = () => { const v = s("svg",{viewBox:"0 0 20 20", width:20, height:20, "aria-hidden":"true"}); v.append(s("circle",{cx:10, cy:10, r:9, style:"fill:var(--accent)"}), s("path",{d:"M6 10.5l2.7 2.7L14.5 7.5", style:"fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"})); return v; };
+function detailsComplete(date){
+  const st = detailsState(state.days[date]);
+  return st.mtDone && st.krDone && !draftFor(date).editing;
+}
+function startDetailsEdit(date){
+  const st = detailsState(state.days[date]), d = draftFor(date);
+  Object.assign(d, {places:[...(st.mt.places||[])], countries:[...(st.mt.countries||[])], prompts:[...(st.kr.prompts||[])], editing:true, msg:""});
+}
 function detailsBox(date, rerender){
   const day = state.days[date];
   const st = detailsState(day);
@@ -1514,7 +1529,7 @@ function detailsBox(date, rerender){
       checkSvg(),
       h("div",null, h("b",null, `Puzzle details for ${fmtDay(date)} are complete`), h("div",{class:"small muted"}, (names.length ? `Added by ${names.join(" & ")}. ` : "") + "MapTap locations and Krillion questions are saved for everyone.")),
       h("span",{class:"spacer"}),
-      h("button",{class:"btn ghost small", onclick:() => { Object.assign(d, {places:[...(st.mt.places||[])], countries:[...(st.mt.countries||[])], prompts:[...(st.kr.prompts||[])], editing:true, msg:""}); rerender(); }}, "Edit"));
+      h("button",{class:"btn ghost small", onclick:() => { startDetailsEdit(date); rerender(); }}, "Edit"));
   }
   const showMt = !st.mtDone || d.editing, showKr = !st.krDone || d.editing;
   const n = krNumber(date);
