@@ -239,6 +239,14 @@ td.depth{white-space:nowrap}
 :root[data-theme=dark] .map-legend{--map-land:#3a3946}
 .map-wrap svg{display:block;width:100%;height:auto}
 .map-wrap .empty{padding:60px 0;text-align:center}
+.map-wrap svg{touch-action:pan-y;border-radius:14px}
+.map-wrap svg.zoomed{cursor:grab}
+.map-wrap svg.zoomed:active{cursor:grabbing}
+.map-country,.map-wrap path{vector-effect:non-scaling-stroke}
+.zoom-ctrl{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--surface);border-radius:14px;padding:4px;box-shadow:0 0 0 1px var(--ring),var(--shadow)}
+.zoom-btn{width:34px;height:34px;border:0;border-radius:10px;background:var(--surface-2);color:var(--accent);font-family:Fredoka,Nunito,sans-serif;font-size:20px;font-weight:600;line-height:1;cursor:pointer}
+.zoom-btn:hover{background:var(--accent-soft)}
+.zoom-level{font-size:10.5px;font-weight:800;color:var(--ink-3);padding:2px 0}
 .map-country{stroke:var(--surface);stroke-width:.6;cursor:pointer;transition:filter .12s}
 .map-country:hover{stroke:var(--ink);stroke-width:1.4;filter:brightness(1.06)}
 .map-legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -1752,7 +1760,7 @@ const ATLAS_NAMES = {"Dem. Rep. Congo":"Democratic Republic of the Congo","Congo
   "Bosnia and Herz.":"Bosnia and Herzegovina","Côte d'Ivoire":"Ivory Coast","Dominican Rep.":"Dominican Republic","Eq. Guinea":"Equatorial Guinea",
   "eSwatini":"Eswatini","Falkland Is.":"Falkland Islands","N. Cyprus":"Cyprus","S. Sudan":"South Sudan","Solomon Is.":"Solomon Islands",
   "Somaliland":"Somalia","W. Sahara":"Western Sahara","Macedonia":"North Macedonia","United States of America":"United States","Fr. S. Antarctic Lands":"France"};
-let geoPromise = null, mtMapWho = "all";
+let geoPromise = null, mtMapWho = "all", mtMapZoom = null;
 function loadGeo(){
   if (geoPromise) return geoPromise;
   geoPromise = (async () => {
@@ -1784,7 +1792,7 @@ function worldMapCard(byCountry){
   const extra = h("div",{class:"small muted", style:"margin-top:8px"});
   const card = h("div",{class:"card"},
     h("h2",null, gameIcon("maptap"), "World report card"),
-    h("p",{class:"hint"},"Countries shaded by average round score (0–100) when MapTap sent you there; stronger color means a better score. Hover or tap a country for details."),
+    h("p",{class:"hint"},"Countries shaded by average round score (0–100) when MapTap sent you there; stronger color means a better score. Hover or tap a country for details. Zoom with the buttons, a pinch, or Ctrl/⌘ + scroll, then drag to move around."),
     h("div",{class:"toolbar", style:"margin-bottom:8px"}, h("label",{class:"inline"},"Show", sel)),
     box, legend, extra);
   function draw(){
@@ -1793,7 +1801,9 @@ function worldMapCard(byCountry){
       const proj = d3.geoNaturalEarth1().fitExtent([[6,6],[W-6,H-6]], {type:"Sphere"});
       const path = d3.geoPath(proj);
       const svg = s("svg",{viewBox:`0 0 ${W} ${H}`, role:"img", "aria-label":"World map shaded by MapTap round scores"});
-      svg.append(s("path",{d:path({type:"Sphere"}), style:"fill:var(--map-sea);stroke:var(--line);stroke-width:1"}));
+      const g = s("g");
+      svg.append(g);
+      g.append(s("path",{d:path({type:"Sphere"}), style:"fill:var(--map-sea);stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke"}));
       const who = mtMapWho, matched = new Set();
       let shown = 0;
       for (const f of features) {
@@ -1814,9 +1824,28 @@ function worldMapCard(byCountry){
         el.addEventListener("mousemove", ev => showTip(ev, label, rows()));
         el.addEventListener("mouseleave", hideTip);
         el.addEventListener("click", ev => showTip(ev, label, rows()));
-        svg.append(el);
+        g.append(el);
       }
-      put(box, svg);
+      // zoom: buttons, Ctrl/⌘ + scroll, pinch, double-click; drag to move once zoomed in
+      const zoom = d3.zoom().scaleExtent([1, 8]).translateExtent([[0,0],[W,H]])
+        .filter(ev => ev.type === "wheel" ? (ev.ctrlKey || ev.metaKey) : ev.type.startsWith("touch") ? (ev.touches.length > 1 || (mtMapZoom ? mtMapZoom.k : 1) > 1) : !ev.button)
+        .on("zoom", ev => {
+          mtMapZoom = ev.transform;
+          g.setAttribute("transform", ev.transform.toString());
+          svg.style.touchAction = ev.transform.k > 1 ? "none" : "pan-y";
+          svg.classList.toggle("zoomed", ev.transform.k > 1);
+          zl.textContent = `${Math.round(ev.transform.k * 100)}%`;
+        });
+      const sel = d3.select(svg).call(zoom);
+      const zl = h("span",{class:"zoom-level"}, "100%");
+      const zbtn = (label, aria, fn) => h("button",{class:"zoom-btn", type:"button", "aria-label":aria, onclick:fn}, label);
+      const controls = h("div",{class:"zoom-ctrl"},
+        zbtn("+", "Zoom in", () => sel.transition().duration(250).call(zoom.scaleBy, 1.6)),
+        zbtn("\u2212", "Zoom out", () => sel.transition().duration(250).call(zoom.scaleBy, 1/1.6)),
+        zbtn("\u27F2", "Reset zoom", () => sel.transition().duration(300).call(zoom.transform, d3.zoomIdentity)),
+        zl);
+      put(box, svg, controls);
+      sel.call(zoom.transform, mtMapZoom || d3.zoomIdentity);   // keep the view when the page refreshes its data
       // legend
       const stops = [50,62,75,88,100].map(v => `${mapColor(v)} ${((v-50)/50*100).toFixed(0)}%`).join(",");
       put(legend,
