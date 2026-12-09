@@ -193,7 +193,10 @@ tbody tr:last-child td{border-bottom:0}
 .ok-tag{margin-left:6px;background:rgba(245,190,40,.16);color:#a87400;box-shadow:0 0 0 1px rgba(232,177,0,.5)}
 .bub-tag{margin-left:6px;background:rgba(120,190,255,.15);color:var(--accent-2);box-shadow:0 0 0 1px rgba(79,143,247,.35)}
 .be-tag{margin-left:6px;background:rgba(255,77,94,.10);color:#d23a4a;box-shadow:0 0 0 1px rgba(255,77,94,.3);letter-spacing:-1px}
-@media (max-width:600px){td .sc-tag,td .ok-tag,td .bub-tag,td .pc-tag{display:table;margin:4px 0 0}}
+td .sc-tag,td .ok-tag,td .bub-tag,td .pc-tag{display:table;margin:4px 0 0;white-space:nowrap}
+td.depth{white-space:nowrap}
+.game-card{container-type:inline-size}
+@container (max-width:470px){td.depth{display:none}}
 .pc-tag{margin-left:8px;background:linear-gradient(120deg,rgba(255,111,181,.15),rgba(160,124,245,.18));color:var(--accent)}
 .sc-tag{margin-left:6px;background:rgba(224,71,76,.12);color:var(--t-R);box-shadow:0 0 0 1px rgba(224,71,76,.35)}
 .recap-hero{display:flex;align-items:center;gap:16px;padding:22px 24px;border-radius:24px;background:var(--hero);color:#fff;box-shadow:var(--shadow);margin-bottom:6px;overflow:hidden;position:relative}
@@ -968,7 +971,7 @@ function gameResultCard(date, game){
   const day = state.days[date];
   const r = dayRanking(day, game);
   const missing = PLAYERS.filter(p => !entry(day, game, p.id)).map(p => p.name);
-  const card = h("div",{class:"card"}, h("h2",null, gameIcon(game), GAMES[game].name));
+  const card = h("div",{class:"card game-card"}, h("h2",null, gameIcon(game), GAMES[game].name));
   if (!r.length) {
     card.append(h("p",{class:"hint"}, "No scores yet for this day."));
   } else {
@@ -994,7 +997,7 @@ function gameResultCard(date, game){
           null),
         h("td",null, detail),
         h("td",{class:"num"}, h("b",null, fmt(x.score))),
-        game === "krillion" ? h("td",{class:"num small muted"}, fmt(x.score*10)+" m") : null);
+        game === "krillion" ? h("td",{class:"num small muted depth"}, fmt(x.score*10)+" m") : null);
     });
     card.append(h("div",{class:"tscroll"}, h("table",null, h("tbody",null, rows))));
   }
