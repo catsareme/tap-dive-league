@@ -870,6 +870,7 @@ const beefRound = e => {
   return low.length === 1 ? {round: low[0].i + 1, score: low[0].v} : null;
 };
 const bullseyes = e => (e && Array.isArray(e.rounds) ? e.rounds.map((v,i) => v === 100 ? i+1 : null).filter(Boolean) : []);
+const GIRLS = ["sophie","alissa","tess"], BOYS = ["colton","tyler","will"];
 const COUPLE_HEART = {ac:"\u{1F49C}", wt:"\u{1F49A}", st:"\u{1F499}"};
 const FX = {
   squid:   {title:"SQUID CITY!",        grad:"linear-gradient(120deg,#ff5f7e,#e0474c 40%,#a03cd6)", glow:"rgba(224,71,76,.45)", rain:["\u{1F991}"], dir:"down", n:46},
@@ -877,6 +878,7 @@ const FX = {
   krillion:{title:"ONE IN A KRILLION!", grad:"linear-gradient(120deg,#fff1a8,#f5c84c 35%,#e8a100 65%,#fff1a8)", glow:"rgba(245,190,40,.6)", rain:["\u{1F31F}","✨"], dir:"burst", n:40, burst:true},
   couple:  {title:"POWER COUPLE!",      grad:"linear-gradient(120deg,#ff6fb5,#a07cf5 55%,#4fb6f2)", glow:"rgba(160,124,245,.5)", rain:["\u{1F49C}"], dir:"down", n:40},
   beef:    {title:"BEEFED IT",          grad:"linear-gradient(120deg,#ff9a76,#c4553a 45%,#7a3b22)", glow:"rgba(196,85,58,.5)", rain:["\u{1F404}"], dir:"down", n:38},
+  girls:   {title:"GIRLY POPS WIN",     grad:"linear-gradient(120deg,#ff8fd0,#ff5fa8 40%,#c45cf0 75%,#ff8fd0)", glow:"rgba(255,95,168,.55)", rain:["\u{1F485}"], dir:"down", n:44},
   bubbles: {title:"BUBBLERS!",          grad:"linear-gradient(120deg,#9fd8ff,#8f72ef 60%,#c5b6fb)", glow:"rgba(120,190,255,.5)", rain:["\u{1FAE7}"], dir:"up", n:70},
 };
 const fxQueue = []; let fxBusy = false;
@@ -929,6 +931,13 @@ function fxFor(day, d){
     if (b.length) out.push({key:`bullseye|${d}|${p.id}`, kind:"bullseye", pid:p.id, n:b.length});
   }
   for (const game of ["maptap","krillion"]) {
+    // girls vs boys: once all six have played, Sophie + Alissa + Tess against Colton + Tyler + Will
+    const all = PLAYERS.map(p => entry(day, game, p.id));
+    if (all.every(Boolean)) {
+      const sum = ids => ids.reduce((a, id) => a + entry(day, game, id).score, 0);
+      const g = sum(GIRLS), b = sum(BOYS);
+      if (g > b) out.push({key:`girls|${d}|${game}`, kind:"girls", game, g, b});
+    }
     const pc = powerCouple(day, game, d);
     if (pc) out.push({key:`couple|${d}|${pc}|${game}`, kind:"couple", sub:`${CMAP[pc].name} went 1–2 in ${GAMES[game].name}`, rain:[COUPLE_HEART[pc]]});
   }
@@ -950,7 +959,9 @@ function playFx(list){
   list.forEach(f => markFx(f.key));
   if (be.length) celebrate("bullseye", be.map(f => `${PMAP[f.pid].name} ${"\u{1F3AF}".repeat(f.n)}`));
   if (bf.length) celebrate("beef", bf.map(f => `${PMAP[f.pid].name}: round ${f.round} (${f.score})`));
-  list.filter(f => f.kind !== "bullseye" && f.kind !== "beef").forEach(f => celebrate(f.kind, f.sub, f.rain));
+  const gw = list.filter(f => f.kind === "girls");
+  if (gw.length) celebrate("girls", gw.map(f => `${GAMES[f.game].name} ${fmt(f.g)} to ${fmt(f.b)}`));
+  list.filter(f => !["bullseye","beef","girls"].includes(f.kind)).forEach(f => celebrate(f.kind, f.sub, f.rain));
 }
 function checkCelebrations(){
   const d = today(), seen = fxSeen();
@@ -959,7 +970,7 @@ function checkCelebrations(){
 function celebrateNow(date, pid, game){
   // right after someone saves: play their surprises immediately (a MapTap save also rolls up any other unseen bullseyes that day)
   const day = state.days[date], seen = fxSeen();
-  playFx(fxFor(day, date).filter(f => !seen.has(f.key) && (game === "maptap" ? (f.kind === "bullseye" || f.kind === "beef") : f.key.includes(`|${pid}`) && ["squid","krillion","bubbles"].includes(f.kind))));
+  playFx(fxFor(day, date).filter(f => !seen.has(f.key) && (f.kind === "girls" ? f.game === game : game === "maptap" ? (f.kind === "bullseye" || f.kind === "beef") : f.key.includes(`|${pid}`) && ["squid","krillion","bubbles"].includes(f.kind))));
 }
 
 /* ---------------- Krillion questions filled in automatically ----------------
