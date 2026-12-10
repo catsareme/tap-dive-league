@@ -1,0 +1,17 @@
+{
+  "days": {
+    "2026-12-10": {
+      "dive": 148,
+      "prompts": [
+        "Name a fizzy drink",
+        "Name a city that ends in O",
+        "Name an electronic device you wear",
+        "Name an East Asian food or drink",
+        "Name something you rub or wipe your body with to get clean",
+        "Name a field of science",
+        "Name a game you can play without any equipment"
+      ],
+      "source": "minutecryptic.today"
+    }
+  }
+}

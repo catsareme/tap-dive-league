@@ -522,6 +522,8 @@ function startLocal(reason){
   state.loaded = true;
   setConn("local","Saved in this browser only");
   setTimeout(checkCelebrations, 400);
+  state.fresh = true;
+  loadAutoPrompts();
   showBanner(reason || "Shared storage isn't available in this view, so scores are saved only in this browser. Open the published page to share scores with everyone.");
   renderAll();
 }
@@ -539,7 +541,7 @@ function subscribeYears(){
       yearDays[y] = map;
       rebuildDays();
       if (!snap.metadata.fromCache && !gotFresh) { gotFresh = true; pendingFirst--; }
-      if (pendingFirst <= 0) { clearTimeout(timer); state.loaded = true; setConn("live","Live · shared"); }
+      if (pendingFirst <= 0) { clearTimeout(timer); state.loaded = true; state.fresh = true; setConn("live","Live · shared"); }
       else if (!state.loaded) { state.loaded = true; }
       renderAll(true);
     }, err => {
@@ -960,8 +962,38 @@ function celebrateNow(date, pid, game){
   playFx(fxFor(day, date).filter(f => !seen.has(f.key) && (game === "maptap" ? (f.kind === "bullseye" || f.kind === "beef") : f.key.includes(`|${pid}`) && ["squid","krillion","bubbles"].includes(f.kind))));
 }
 
+/* ---------------- Krillion questions filled in automatically ----------------
+   A daily scheduled job saves each day's prompts to krillion-prompts.json in this repo.
+   The page copies them into that day's puzzle details if nobody has entered them yet. */
+let autoPrompts = null;
+const autoWriting = new Set();
+async function loadAutoPrompts(){
+  try {
+    const r = await fetch("krillion-prompts.json?v=" + Date.now(), {cache:"no-store"});
+    if (!r.ok) return;
+    const j = await r.json();
+    autoPrompts = (j && j.days) || {};
+    applyAutoPrompts();
+  } catch {}
+}
+function applyAutoPrompts(){
+  if (!autoPrompts || !state.fresh || state.canWrite === false || (state.mode !== "shared" && state.mode !== "local")) return;
+  const t = today();
+  for (const [d, v] of Object.entries(autoPrompts)) {
+    if (!validDate(d) || d < addDays(t, -3) || d > t || autoWriting.has(d)) continue;
+    if (detailsState(state.days[d]).krDone) continue;
+    const prompts = Array.isArray(v && v.prompts) ? v.prompts.map(x => String(x || "").trim().slice(0, 200)) : [];
+    if (prompts.length !== 7 || prompts.some(x => !x)) continue;
+    autoWriting.add(d);
+    const n = krNumber(d);
+    writePatch(d, { kr: { prompts, done: true, by: null, auto: true, at: new Date().toISOString(), dive: n > 0 ? n : null } })
+      .catch(() => autoWriting.delete(d));
+  }
+}
+
 function renderAll(fromData){
   if (fromData) setTimeout(checkCelebrations, 400);
+  if (fromData) { if (autoPrompts === null) loadAutoPrompts(); else applyAutoPrompts(); }
   if (fromData && state.view === "submit") { refreshSubmitStatus(); return; }
   const ae = document.activeElement;
   if (fromData && state.view === "today" && ae && ae.closest && ae.closest(".details")) return;
@@ -1552,7 +1584,7 @@ function detailsBox(date, rerender){
     const names = [...new Set([who2(st.mt.by), who2(st.kr.by)].filter(Boolean))];
     return h("div",{class:"card details done"},
       checkSvg(),
-      h("div",null, h("b",null, `Puzzle details for ${fmtDay(date)} are complete`), h("div",{class:"small muted"}, (names.length ? `Added by ${names.join(" & ")}. ` : "") + "MapTap locations and Krillion questions are saved for everyone.")),
+      h("div",null, h("b",null, `Puzzle details for ${fmtDay(date)} are complete`), h("div",{class:"small muted"}, (names.length ? `Added by ${names.join(" & ")}. ` : "") + (st.kr.auto ? "Krillion questions were added automatically. " : "") + "MapTap locations and Krillion questions are saved for everyone.")),
       h("span",{class:"spacer"}),
       h("button",{class:"btn ghost small", onclick:() => { startDetailsEdit(date); rerender(); }}, "Edit"));
   }
