@@ -230,6 +230,8 @@ td.depth{white-space:nowrap}
 .today-head{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;margin:4px 0 12px}
 .details-pill{display:inline-flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;border-radius:999px;background:var(--surface);box-shadow:0 0 0 1.5px var(--line),var(--shadow);font-size:13.5px;font-weight:700;color:var(--ink-2);white-space:nowrap}
 .details-pill svg{width:18px;height:18px}
+.replay-pill{border:0;cursor:pointer;padding:7px 14px;color:var(--accent);font-family:inherit}
+.replay-pill:hover{background:var(--accent-soft)}
 .details-pill .btn{padding:3px 12px}
 .map-wrap{position:relative;min-height:200px;--map-sea:#eaf2ff;--map-land:#e4e3e9}
 .map-legend{--map-land:#e4e3e9}
@@ -953,10 +955,10 @@ function powerCouple(day, game, d){
   const c = COUPLES.find(c => c.members.includes(top[0].p) && c.members.includes(top[1].p));
   return c ? c.id : null;
 }
-function playFx(list){
+function playFx(list, replay){
   // all new bullseyes share one animation; everything else plays on its own
   const be = list.filter(f => f.kind === "bullseye"), bf = list.filter(f => f.kind === "beef");
-  list.forEach(f => markFx(f.key));
+  if (!replay) list.forEach(f => markFx(f.key));
   if (be.length) celebrate("bullseye", be.map(f => `${PMAP[f.pid].name} ${"\u{1F3AF}".repeat(f.n)}`));
   if (bf.length) celebrate("beef", bf.map(f => `${PMAP[f.pid].name}: round ${f.round} (${f.score})`));
   const gw = list.filter(f => f.kind === "girls");
@@ -1146,7 +1148,9 @@ function renderToday(){
     h("div",{class:"today-head"},
       h("h2",{style:"margin:0;font-size:24px;font-weight:600;color:var(--accent)"}, fmtDay(date, true)),
       detailsComplete(date) ? h("div",{class:"details-pill"}, checkSvg(), h("span",null,"Puzzle details entered"),
-        h("button",{class:"btn ghost small", onclick:() => { startDetailsEdit(date); renderToday(); }}, "Edit")) : null),
+        h("button",{class:"btn ghost small", onclick:() => { startDetailsEdit(date); renderToday(); }}, "Edit")) : null,
+      fxFor(state.days[date], date).length ? h("button",{class:"details-pill replay-pill", type:"button", title:"Play this day's surprises again",
+        onclick:() => { if (!fxBusy) playFx(fxFor(state.days[date], date), true); }}, h("span",{"aria-hidden":"true"},"\u2728"), "Replay animations") : null),
     nav, dd,
     detailsComplete(date) ? null : h("div",{style:"margin-bottom:18px"}, detailsBox(date, () => renderToday())),
     h("div",{class:"grid g2"}, gameResultCard(date,"maptap"), gameResultCard(date,"krillion")),
