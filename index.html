@@ -232,11 +232,7 @@ td.depth{white-space:nowrap}
 .details-pill svg{width:18px;height:18px}
 .details-pill .btn{padding:3px 12px}
 .map-wrap{position:relative;min-height:200px;--map-sea:#eaf2ff;--map-land:#e4e3e9}
-@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .map-wrap{--map-sea:#141a33;--map-land:#3a3946}}
-:root[data-theme=dark] .map-wrap{--map-sea:#141a33;--map-land:#3a3946}
 .map-legend{--map-land:#e4e3e9}
-@media (prefers-color-scheme: dark){:root:not([data-theme=light]) .map-legend{--map-land:#3a3946}}
-:root[data-theme=dark] .map-legend{--map-land:#3a3946}
 .map-wrap svg{display:block;width:100%;height:auto}
 .map-wrap .empty{padding:60px 0;text-align:center}
 .map-wrap svg{touch-action:pan-y;border-radius:14px}
@@ -247,8 +243,8 @@ td.depth{white-space:nowrap}
 .zoom-btn{width:34px;height:34px;border:0;border-radius:10px;background:var(--surface-2);color:var(--accent);font-family:Fredoka,Nunito,sans-serif;font-size:20px;font-weight:600;line-height:1;cursor:pointer}
 .zoom-btn:hover{background:var(--accent-soft)}
 .zoom-level{font-size:10.5px;font-weight:800;color:var(--ink-3);padding:2px 0}
-.map-country{stroke:var(--surface);stroke-width:.6;cursor:pointer;transition:filter .12s}
-.map-country:hover{stroke:var(--ink);stroke-width:1.4;filter:brightness(1.06)}
+.map-country{stroke:#ffffff;stroke-width:.6;cursor:pointer;transition:filter .12s}
+.map-country:hover{stroke:#231b4d;stroke-width:1.4;filter:brightness(1.06)}
 .map-legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
 .map-ramp{display:inline-block;width:180px;max-width:40vw;height:12px;border-radius:6px;box-shadow:0 0 0 1px var(--ring)}
 .map-none{display:inline-flex;align-items:center;gap:6px;margin-left:14px}
@@ -1781,9 +1777,9 @@ function loadGeo(){
 }
 const isDarkTheme = () => { const t = document.documentElement.getAttribute("data-theme"); return t === "dark" || (t !== "light" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches); };
 function mapColor(v){
-  // one hue, light to deep violet (reversed on dark backgrounds); 50 or below = palest, 100 = strongest
+  // one hue, pale to deep violet in both themes (the map keeps a light ocean); 50 or below = palest, 100 = deepest
   const t = Math.max(0, Math.min(1, (v - 50) / 50));
-  return isDarkTheme() ? window.d3.interpolateLab("#4b3aa3", "#f1ebff")(t) : window.d3.interpolateLab("#d6c8ff", "#33178a")(t);
+  return window.d3.interpolateLab("#d6c8ff", "#33178a")(t);
 }
 function countryValue(o, who){
   if (!o) return null;
@@ -1799,7 +1795,7 @@ function worldMapCard(byCountry){
   const extra = h("div",{class:"small muted", style:"margin-top:8px"});
   const card = h("div",{class:"card"},
     h("h2",null, gameIcon("maptap"), "World report card"),
-    h("p",{class:"hint"},"Countries shaded by average round score (0–100) when MapTap sent you there; stronger color means a better score. Hover or tap a country for details. Zoom with the buttons, a pinch, or Ctrl/⌘ + scroll, then drag to move around."),
+    h("p",{class:"hint"},"Countries shaded by average round score (0–100) when MapTap sent you there; darker purple means a better score. Hover or tap a country for details. Zoom with the buttons, a pinch, or Ctrl/⌘ + scroll, then drag to move around."),
     h("div",{class:"toolbar", style:"margin-bottom:8px"}, h("label",{class:"inline"},"Show", sel)),
     box, legend, extra);
   function draw(){
