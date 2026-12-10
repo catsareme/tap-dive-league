@@ -1,0 +1,24 @@
+{
+  "days": {
+    "2026-12-10": {
+      "places": [
+        "San Diego, California, USA",
+        "Kobe, Japan",
+        "Norwich, England",
+        "Hartford, Connecticut, USA",
+        "Durban, South Africa"
+      ],
+      "source": "maptap.gg/history"
+    },
+    "2026-12-11": {
+      "places": [
+        "Shanghai, China",
+        "Cebu City, Philippines",
+        "Seremban, Malaysia",
+        "Mount Roraima, Venezuela",
+        "Ouagadougou, Burkina Faso"
+      ],
+      "source": "maptap.gg/history"
+    }
+  }
+}

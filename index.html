@@ -965,20 +965,38 @@ function celebrateNow(date, pid, game){
 /* ---------------- Krillion questions filled in automatically ----------------
    A daily scheduled job saves each day's prompts to krillion-prompts.json in this repo.
    The page copies them into that day's puzzle details if nobody has entered them yet. */
-let autoPrompts = null;
+let autoPrompts = null, autoPlaces = null;
 const autoWriting = new Set();
-async function loadAutoPrompts(){
+async function fetchDays(file){
   try {
-    const r = await fetch("krillion-prompts.json?v=" + Date.now(), {cache:"no-store"});
-    if (!r.ok) return;
+    const r = await fetch(file + "?v=" + Date.now(), {cache:"no-store"});
+    if (!r.ok) return {};
     const j = await r.json();
-    autoPrompts = (j && j.days) || {};
-    applyAutoPrompts();
-  } catch {}
+    return (j && j.days) || {};
+  } catch { return {}; }
+}
+async function loadAutoPrompts(){
+  if (autoPrompts !== null) return;
+  autoPrompts = {}; autoPlaces = {};
+  const [kr, mt] = await Promise.all([fetchDays("krillion-prompts.json"), fetchDays("maptap-places.json")]);
+  autoPrompts = kr; autoPlaces = mt;
+  applyAutoPrompts();
 }
 function applyAutoPrompts(){
   if (!autoPrompts || !state.fresh || state.canWrite === false || (state.mode !== "shared" && state.mode !== "local")) return;
   const t = today();
+  // MapTap places (MapTap's official history page) -> that day's locations
+  for (const [d, v] of Object.entries(autoPlaces || {})) {
+    if (!validDate(d) || d < addDays(t, -3) || d > t || autoWriting.has("mt" + d)) continue;
+    if (detailsState(state.days[d]).mtDone) continue;
+    const places = Array.isArray(v && v.places) ? v.places.map(x => String(x || "").trim().slice(0, 120)) : [];
+    if (places.length !== 5 || places.some(x => !x)) continue;
+    const countries = places.map(pl => placeToCountry(pl) || canonCountry(pl.split(",").pop()));
+    if (countries.some(c => !c)) continue;
+    autoWriting.add("mt" + d);
+    writePatch(d, { mt: { places, countries, done: true, by: null, auto: true, at: new Date().toISOString() } })
+      .catch(() => autoWriting.delete("mt" + d));
+  }
   for (const [d, v] of Object.entries(autoPrompts)) {
     if (!validDate(d) || d < addDays(t, -3) || d > t || autoWriting.has(d)) continue;
     if (detailsState(state.days[d]).krDone) continue;
@@ -993,7 +1011,7 @@ function applyAutoPrompts(){
 
 function renderAll(fromData){
   if (fromData) setTimeout(checkCelebrations, 400);
-  if (fromData) { if (autoPrompts === null) loadAutoPrompts(); else applyAutoPrompts(); }
+  if (fromData) { if (autoPrompts === null) loadAutoPrompts(); else applyAutoPrompts(); }  // fills both MapTap places and Krillion questions
   if (fromData && state.view === "submit") { refreshSubmitStatus(); return; }
   const ae = document.activeElement;
   if (fromData && state.view === "today" && ae && ae.closest && ae.closest(".details")) return;
@@ -1584,7 +1602,7 @@ function detailsBox(date, rerender){
     const names = [...new Set([who2(st.mt.by), who2(st.kr.by)].filter(Boolean))];
     return h("div",{class:"card details done"},
       checkSvg(),
-      h("div",null, h("b",null, `Puzzle details for ${fmtDay(date)} are complete`), h("div",{class:"small muted"}, (names.length ? `Added by ${names.join(" & ")}. ` : "") + (st.kr.auto ? "Krillion questions were added automatically. " : "") + "MapTap locations and Krillion questions are saved for everyone.")),
+      h("div",null, h("b",null, `Puzzle details for ${fmtDay(date)} are complete`), h("div",{class:"small muted"}, (names.length ? `Added by ${names.join(" & ")}. ` : "") + (st.mt.auto && st.kr.auto ? "Added automatically. " : st.mt.auto ? "MapTap locations were added automatically. " : st.kr.auto ? "Krillion questions were added automatically. " : "") + "MapTap locations and Krillion questions are saved for everyone.")),
       h("span",{class:"spacer"}),
       h("button",{class:"btn ghost small", onclick:() => { startDetailsEdit(date); rerender(); }}, "Edit"));
   }
