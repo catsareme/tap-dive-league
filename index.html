@@ -865,6 +865,12 @@ const rareCount = e => tierCount(e, "R");
 const isSquidCity = e => rareCount(e) >= SQUID_MIN;
 const isBubbler = e => tierCount(e, "P") >= BUBBLE_MIN;
 const okCount = e => tierCount(e, "OK");
+// "beefed it": 90+ on four of the five MapTap rounds, then under 90 on the other one
+const beefRound = e => {
+  if (!e || !Array.isArray(e.rounds) || e.rounds.length < 5 || e.rounds.some(v => v == null)) return null;
+  const low = e.rounds.map((v,i) => ({v, i})).filter(x => x.v < 90);
+  return low.length === 1 ? {round: low[0].i + 1, score: low[0].v} : null;
+};
 const bullseyes = e => (e && Array.isArray(e.rounds) ? e.rounds.map((v,i) => v === 100 ? i+1 : null).filter(Boolean) : []);
 const COUPLE_HEART = {ac:"\u{1F49C}", wt:"\u{1F49A}", st:"\u{1F499}"};
 const FX = {
@@ -872,6 +878,7 @@ const FX = {
   bullseye:{title:"BULLSEYE!",          grad:"linear-gradient(120deg,#ff4d5e,#ff7a45 50%,#ff4d5e)", glow:"rgba(255,77,94,.45)", rain:["\u{1F3AF}"], dir:"down", n:42},
   krillion:{title:"ONE IN A KRILLION!", grad:"linear-gradient(120deg,#fff1a8,#f5c84c 35%,#e8a100 65%,#fff1a8)", glow:"rgba(245,190,40,.6)", rain:["\u{1F31F}","✨"], dir:"burst", n:40, burst:true},
   couple:  {title:"POWER COUPLE!",      grad:"linear-gradient(120deg,#ff6fb5,#a07cf5 55%,#4fb6f2)", glow:"rgba(160,124,245,.5)", rain:["\u{1F49C}"], dir:"down", n:40},
+  beef:    {title:"BEEFED IT",          grad:"linear-gradient(120deg,#ff9a76,#c4553a 45%,#7a3b22)", glow:"rgba(196,85,58,.5)", rain:["\u{1F404}"], dir:"down", n:38},
   bubbles: {title:"BUBBLERS!",          grad:"linear-gradient(120deg,#9fd8ff,#8f72ef 60%,#c5b6fb)", glow:"rgba(120,190,255,.5)", rain:["\u{1FAE7}"], dir:"up", n:70},
 };
 const fxQueue = []; let fxBusy = false;
@@ -918,6 +925,8 @@ function fxFor(day, d){
     if (isSquidCity(kr)) out.push({key:`squid|${d}|${p.id}`, kind:"squid", sub:`${nm} caught ${rareCount(kr)} Rares`});
     if (okCount(kr)) { const i = kr.tiers.indexOf("OK"), a = kr.answers && kr.answers[i]; out.push({key:`krillion|${d}|${p.id}`, kind:"krillion", sub: a ? `${nm}: "${a}"` : `${nm} found ${okCount(kr) > 1 ? okCount(kr) + " answers" : "an answer"} nobody else did`}); }
     if (isBubbler(kr)) out.push({key:`bubbles|${d}|${p.id}`, kind:"bubbles", sub:`${nm} blew ${tierCount(kr,"P")} Plankton bubbles`});
+    const bf = beefRound(mt);
+    if (bf) out.push({key:`beef|${d}|${p.id}`, kind:"beef", pid:p.id, round:bf.round, score:bf.score});
     const b = bullseyes(mt);
     if (b.length) out.push({key:`bullseye|${d}|${p.id}`, kind:"bullseye", pid:p.id, n:b.length});
   }
@@ -939,13 +948,11 @@ function powerCouple(day, game, d){
 }
 function playFx(list){
   // all new bullseyes share one animation; everything else plays on its own
-  const be = list.filter(f => f.kind === "bullseye");
+  const be = list.filter(f => f.kind === "bullseye"), bf = list.filter(f => f.kind === "beef");
   list.forEach(f => markFx(f.key));
-  if (be.length) {
-    const sub = be.map(f => `${PMAP[f.pid].name} ${"\u{1F3AF}".repeat(f.n)}`);
-    celebrate("bullseye", sub);
-  }
-  list.filter(f => f.kind !== "bullseye").forEach(f => celebrate(f.kind, f.sub, f.rain));
+  if (be.length) celebrate("bullseye", be.map(f => `${PMAP[f.pid].name} ${"\u{1F3AF}".repeat(f.n)}`));
+  if (bf.length) celebrate("beef", bf.map(f => `${PMAP[f.pid].name}: round ${f.round} (${f.score})`));
+  list.filter(f => f.kind !== "bullseye" && f.kind !== "beef").forEach(f => celebrate(f.kind, f.sub, f.rain));
 }
 function checkCelebrations(){
   const d = today(), seen = fxSeen();
@@ -954,7 +961,7 @@ function checkCelebrations(){
 function celebrateNow(date, pid, game){
   // right after someone saves: play their surprises immediately (a MapTap save also rolls up any other unseen bullseyes that day)
   const day = state.days[date], seen = fxSeen();
-  playFx(fxFor(day, date).filter(f => !seen.has(f.key) && (game === "maptap" ? f.kind === "bullseye" : f.key.includes(`|${pid}`) && ["squid","krillion","bubbles"].includes(f.kind))));
+  playFx(fxFor(day, date).filter(f => !seen.has(f.key) && (game === "maptap" ? (f.kind === "bullseye" || f.kind === "beef") : f.key.includes(`|${pid}`) && ["squid","krillion","bubbles"].includes(f.kind))));
 }
 
 function renderAll(fromData){
