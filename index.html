@@ -2002,7 +2002,7 @@ function renderKrillion(){
   hofPage = Math.max(0, Math.min(hofPage, Math.ceil(log.length/HOF_PER) - 1));
   const logTable = log.length ? h("div",{class:"tscroll"}, h("table",null,
     h("thead",null,h("tr",null,h("th",null,"Date"),h("th",null,"Player"),h("th",null,"Tier"),h("th",null,"Prompt"),h("th",null,"Answer"))),
-    h("tbody",null, log.slice(hofPage*HOF_PER, hofPage*HOF_PER + HOF_PER).map(x => h("tr",null, h("td",{class:"small"}, fmtDay(x.d)), h("td",null,who(x.p)), h("td",null, h("span",{class:"tag", style: x.t==="OK" ? "box-shadow:0 0 0 1px var(--gold);color:var(--gold)" : ""}, `${TMAP[x.t].emoji} ${TMAP[x.t].name}`)), h("td",{class:"small muted"}, x.q || `#${x.i+1}`), h("td",null, x.a || h("span",{class:"muted"},"—"), x.picks != null ? h("div",{class:"small muted"}, x.picks === 0 ? "Nobody else chose this" : `${fmt(x.picks)} other player${x.picks===1?"":"s"} chose this`) : null))))))
+    h("tbody",null, log.slice(hofPage*HOF_PER, hofPage*HOF_PER + HOF_PER).map(x => h("tr",null, h("td",{class:"small"}, fmtDay(x.d)), h("td",null,who(x.p)), h("td",null, h("span",{class:"tag", style: x.t==="OK" ? "box-shadow:0 0 0 1px var(--gold);color:var(--gold)" : ""}, `${TMAP[x.t].emoji} ${TMAP[x.t].name}`)), h("td",{class:"small muted"}, x.q || `#${x.i+1}`), h("td",null, x.a || h("span",{class:"muted"},"—")))))))
     : h("p",{class:"muted small"},"No Deep Cuts logged in this range yet.");
   put(el, 
     h("div",{class:"toolbar"}, rangeSelect()),
