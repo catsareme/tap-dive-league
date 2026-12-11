@@ -12,6 +12,19 @@
         "Name a game you can play without any equipment"
       ],
       "source": "minutecryptic.today"
+    },
+    "2026-12-11": {
+      "dive": 149,
+      "prompts": [
+        "Name a person who lived before AD 1",
+        "Name a country with a J, Q, X, or Z in its name",
+        "Name something with a built-in drain",
+        "Name an animal with at least 8 arms, legs, or tentacles in total",
+        "Name a type of paint (colors don’t count)",
+        "Name a man-made structure over 150 metres tall",
+        "Name a flower that naturally blooms yellow or white"
+      ],
+      "source": "minutecryptic.today"
     }
   }
 }
