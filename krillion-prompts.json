@@ -25,6 +25,19 @@
         "Name a flower that naturally blooms yellow or white"
       ],
       "source": "minutecryptic.today"
+    },
+    "2026-12-12": {
+      "dive": 150,
+      "prompts": [
+        "Name an app that shows your location on a map",
+        "Name something a waiter brings to your table other than food or drinks",
+        "Name something designed to be swung by hand",
+        "Name a country entirely south of the equator",
+        "Name a kind of suit you can wear",
+        "Name a fruit with a part inside that people usually don’t eat (or eat separately from the flesh)",
+        "Name an action movie (1,000+ IMDb votes)"
+      ],
+      "source": "minutecryptic.today"
     }
   }
 }
