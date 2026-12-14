@@ -865,11 +865,15 @@ const rareCount = e => tierCount(e, "R");
 const isSquidCity = e => rareCount(e) >= SQUID_MIN;
 const isBubbler = e => tierCount(e, "P") >= BUBBLE_MIN;
 const okCount = e => tierCount(e, "OK");
-// "beefed it": 90+ on four of the five MapTap rounds, then under 70 on the other one
+// "beefed it": four strong MapTap rounds and one big miss, either
+//   90+ on the other four and under 70 on the miss, or
+//   above 80 on the other four and under 20 on the miss
 const beefRound = e => {
   if (!e || !Array.isArray(e.rounds) || e.rounds.length < 5 || e.rounds.some(v => v == null)) return null;
-  const low = e.rounds.map((v,i) => ({v, i})).filter(x => x.v < 90);
-  return low.length === 1 && low[0].v < 70 ? {round: low[0].i + 1, score: low[0].v} : null;
+  const r = e.rounds.slice(0, 5);
+  const i = r.indexOf(Math.min(...r)), low = r[i], rest = r.filter((_, j) => j !== i);
+  const hit = (rest.every(v => v >= 90) && low < 70) || (rest.every(v => v > 80) && low < 20);
+  return hit ? {round: i + 1, score: low} : null;
 };
 const bullseyes = e => (e && Array.isArray(e.rounds) ? e.rounds.map((v,i) => v === 100 ? i+1 : null).filter(Boolean) : []);
 const GIRLS = ["sophie","alissa","tess"], BOYS = ["colton","tyler","will"];
