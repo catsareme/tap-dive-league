@@ -38,6 +38,58 @@
         "Name an action movie (1,000+ IMDb votes)"
       ],
       "source": "minutecryptic.today"
+    },
+    "2026-12-13": {
+      "dive": 151,
+      "prompts": [
+        "Name a body part in the human digestive system",
+        "Name an animal that talks in The Lion King, Finding Nemo, or Kung Fu Panda",
+        "Name a brown or black sauce, dip, or condiment",
+        "Name a country that starts and ends with a consonant (Y counts)",
+        "Name an object with a hinge",
+        "Name a sport or event scored by height, distance, or accuracy (scoring zones or closest to a target)",
+        "Name something a chat app lets you do to a message before or after it’s sent"
+      ],
+      "source": "minutecryptic.today"
+    },
+    "2026-12-14": {
+      "dive": 152,
+      "prompts": [
+        "Name a vehicle you steer without a steering wheel",
+        "Name a song by Rihanna, Bruno Mars, Adele, Beyoncé, Ed Sheeran or The Weeknd",
+        "Name a type of cheese or a type of yogurt (flavors don’t count)",
+        "Name a city or town in France, Spain, Germany, Switzerland, or Austria",
+        "Name a job where you wear gloves",
+        "Name a one-word animal with a double letter (like rabbit)",
+        "Name a man-made object with legs"
+      ],
+      "source": "minutecryptic.today"
+    },
+    "2026-12-15": {
+      "dive": 153,
+      "prompts": [
+        "Name something designed to spray water",
+        "Name a movie where the main character is female (1,000+ IMDb votes)",
+        "Name a way to move on foot",
+        "Name a real spoken language that doesn’t end in -an, -ish, or -ese",
+        "Name an animal with spots or stripes",
+        "Name a fictional restaurant, café, or bar",
+        "Name something that retracts"
+      ],
+      "source": "minutecryptic.today"
+    },
+    "2026-12-16": {
+      "dive": 154,
+      "prompts": [
+        "Name something you wear on your head",
+        "Name a country that starts and ends with a vowel (Y doesn't count)",
+        "Name something round with a hole through the middle",
+        "Name an illness you can catch from another person",
+        "Name a video game where you can fish",
+        "Name something man-made built to fly or float in the air, excluding motorized vehicles that carry people",
+        "Name a sport whose main competitive format is one-on-one"
+      ],
+      "source": "minutecryptic.today"
     }
   }
 }
