@@ -1,0 +1,29 @@
+name: Telegram score sync
+
+# Reads MapTap and Krillion results posted in the group chat (through the league's Telegram bot)
+# and saves them to the scoreboard. Needs the repository secret TELEGRAM_BOT_TOKEN.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: telegram-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Save new scores from Telegram
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: node scripts/telegram_sync.mjs

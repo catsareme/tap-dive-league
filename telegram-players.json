@@ -1,0 +1,12 @@
+{
+  "_help": "Matches Telegram senders to players. byUserId wins over byName. byName matches a Telegram username, full name, or first name (any case). Anyone whose Telegram first name is already Alissa, Colton, Will, Tess, Sophie or Tyler is matched automatically.",
+  "byUserId": {},
+  "byName": {
+    "Alissa": "alissa",
+    "Colton": "colton",
+    "Will": "will",
+    "Tess": "tess",
+    "Sophie": "sophie",
+    "Tyler": "tyler"
+  }
+}
