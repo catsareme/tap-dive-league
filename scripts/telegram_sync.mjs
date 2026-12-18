@@ -152,7 +152,7 @@ export function readMessage(text, msgDate) {
   if (mt.final != null && mt.final >= 0 && mt.final <= 1000) {
     const date = mt.date || msgDate;
     const shared = mt.places ? { places: mt.places } : null;
-    found.push({ game: "maptap", date, entry: { score: mt.final, rounds: mt.rounds || null }, shared });
+    found.push({ game: "maptap", date, dateFrom: mt.date ? "the MapTap date line" : "the message time", entry: { score: mt.final, rounds: mt.rounds || null }, shared });
   }
   const kr = parseKrillion(krText), ct = parseCatch(catchText);
   if (kr.score != null || ct.count) {
@@ -163,10 +163,31 @@ export function readMessage(text, msgDate) {
       const entry = { score, tiers, dive: kr.dive || null };
       if (ct.count && ct.answers.some(Boolean)) entry.answers = ct.answers;
       const shared = ct.count && ct.prompts.filter(Boolean).length === 7 ? { prompts: ct.prompts } : null;
-      found.push({ game: "krillion", date, entry, shared });
+      found.push({ game: "krillion", date, dateFrom: kr.date ? `Krillion #${kr.dive}` : "the message time", entry, shared });
     }
   }
   return found;
+}
+
+/* ---------- date check ----------
+   Each puzzle belongs to the day the share text names (MapTap's "December 17" line, Krillion's
+   dive number). Results are only accepted for the day the message was sent or up to 2 days
+   before it (late posters); anything else is skipped and logged rather than saved to the
+   wrong day. A recap with no dive number is matched to the day whose saved questions it
+   repeats, checking the message's day and the day before. */
+export const addDaysStr = (date, n) => ymdUTC(new Date(Date.parse(date + "T00:00:00Z") + n * 86400000));
+export function dateProblem(date, msgDate) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || "")) return "no usable date";
+  if (date > msgDate) return `it is for ${date}, after the day it was posted (${msgDate})`;
+  if (date < addDaysStr(msgDate, -2)) return `it is for ${date}, more than 2 days before it was posted (${msgDate})`;
+  return null;
+}
+const normQ = q => String(q || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+export function promptsMatch(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b)) return false;
+  let hits = 0;
+  for (let i = 0; i < 7; i++) if (a[i] && b[i] && normQ(a[i]) === normQ(b[i])) hits++;
+  return hits >= 5;   // allow small wording differences between sources
 }
 
 /* ---------- Firestore REST ---------- */
@@ -239,6 +260,21 @@ export async function saveFromMessage(msg, map, f = fetch, log = console.log) {
   if (!pid) { log(`Unknown sender for a game result: id=${msg.from && msg.from.id} name="${[msg.from && msg.from.first_name, msg.from && msg.from.last_name].filter(Boolean).join(" ")}" username=${msg.from && msg.from.username || "-"} — add them to telegram-players.json`); return []; }
   const saved = [];
   for (const item of found) {
+    // a recap without a dive number: use the day whose questions it repeats
+    if (item.game === "krillion" && item.dateFrom === "the message time" && item.shared) {
+      let todayQs = null;
+      for (const d of [msgDate, addDaysStr(msgDate, -1)]) {
+        const dd = await getDay(d, f);
+        if (d === msgDate && dd.kr && Array.isArray(dd.kr.prompts) && dd.kr.prompts.filter(Boolean).length === 7) todayQs = dd.kr.prompts;
+        if (dd.kr && promptsMatch(dd.kr.prompts, item.shared.prompts)) { item.date = d; item.dateFrom = "matching that day's Krillion questions"; break; }
+      }
+      if (item.dateFrom === "the message time" && todayQs) {
+        log(`Skip ${pid} krillion recap (${item.entry.score}): its questions don't match ${msgDate}'s saved questions or the day before's.`);
+        continue;
+      }
+    }
+    const bad = dateProblem(item.date, msgDate);
+    if (bad) { log(`Skip ${pid} ${item.game} (${item.entry.score}): ${bad}. Date came from ${item.dateFrom}.`); continue; }
     const day = await getDay(item.date, f);
     const prev = day[item.game] && day[item.game][pid];
     const fields = {};
@@ -260,7 +296,7 @@ export async function saveFromMessage(msg, map, f = fetch, log = console.log) {
     if (Object.keys(fields).length) {
       await patchDay(item.date, fields, f);
       saved.push(`${pid} ${item.game} ${item.date}: ${item.entry.score}`);
-      log(`Saved ${pid} ${item.game} for ${item.date}: ${item.entry.score}${fields.kr ? " (+ Krillion questions)" : ""}`);
+      log(`Saved ${pid} ${item.game} for ${item.date}: ${item.entry.score}${fields.kr ? " (+ Krillion questions)" : ""} [date from ${item.dateFrom}; posted ${msgDate}]`);
     }
   }
   return saved;
