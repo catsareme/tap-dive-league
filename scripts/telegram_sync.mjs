@@ -234,6 +234,48 @@ export async function patchDay(date, fields, f = fetch) {
   if (!r.ok) throw new Error(`write ${date}: ${r.status} ${await r.text()}`);
 }
 
+// the bot's own notes (which group to post in) live beside the score days so the
+// existing database rules cover them; the website never reads this document
+const BOT_DOC = `${FS}/seasons/meta/days/telegram`;
+export async function getBotDoc(f = fetch) {
+  const r = await f(`${BOT_DOC}?key=${API_KEY}`);
+  if (r.status === 404) return {};
+  if (!r.ok) throw new Error(`read bot settings: ${r.status}`);
+  const j = await r.json();
+  return fromValue({ mapValue: { fields: j.fields || {} } });
+}
+export async function setBotDoc(fields, f = fetch) {
+  const qs = Object.keys(fields).map(p => "updateMask.fieldPaths=" + encodeURIComponent(p)).join("&");
+  const r = await f(`${BOT_DOC}?${qs}&key=${API_KEY}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ fields: toValue(fields).mapValue.fields }) });
+  if (!r.ok) throw new Error(`write bot settings: ${r.status}`);
+}
+
+/* ---------- daily group messages ---------- */
+const SITE = "https://catsareme.github.io/tap-dive-league/";
+const NAMES = { alissa: "Alissa", colton: "Colton", will: "Will", tess: "Tess", sophie: "Sophie", tyler: "Tyler" };
+export const REMIND_HOUR = 16; // 4 PM Pacific
+export function localHour(unixSeconds) {
+  return +new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(new Date(unixSeconds * 1000));
+}
+export function missingFor(day) {
+  const miss = g => PLAYERS.filter(p => !(day[g] && day[g][p] && typeof day[g][p].score === "number"));
+  return { maptap: miss("maptap"), krillion: miss("krillion") };
+}
+// Decide what (if anything) to post for today; returns {text, flag} or null
+export function dailyNotice(day, nowUnix) {
+  const m = missingFor(day), notes = day.tg || {};
+  if (!m.maptap.length && !m.krillion.length) {
+    return notes.allIn ? null : { text: `All scores in! Check the website for the leaderboard!\n${SITE}`, flag: "allIn" };
+  }
+  if (localHour(nowUnix) >= REMIND_HOUR && !notes.reminded) {
+    const lines = [];
+    if (m.maptap.length) lines.push(`MapTap: ${m.maptap.map(p => NAMES[p]).join(", ")}`);
+    if (m.krillion.length) lines.push(`Krillion: ${m.krillion.map(p => NAMES[p]).join(", ")}`);
+    return { text: `Still waiting on today's scores\n${lines.join("\n")}\nPost your results here or add them at ${SITE}`, flag: "reminded" };
+  }
+  return null;
+}
+
 /* ---------- who sent it ---------- */
 export function playerFor(from, map) {
   if (!from) return null;
@@ -319,9 +361,13 @@ async function main() {
   const updates = await tg(token, "getUpdates", { timeout: 0, allowed_updates: ["message", "edited_message"] });
   console.log(`${updates.length} new message(s)`);
   let last = null, failed = false;
+  const bot = await getBotDoc();
+  let chatId = process.env.TELEGRAM_CHAT_ID || bot.chatId || null;
   for (const u of updates) {
     const msg = u.message || u.edited_message;
     try {
+      if (msg && msg.migrate_to_chat_id) chatId = String(msg.migrate_to_chat_id);   // group upgraded to a supergroup
+      else if (msg && msg.chat && (msg.chat.type === "group" || msg.chat.type === "supergroup")) chatId = String(msg.chat.id);
       if (msg) {
         const saved = await saveFromMessage(msg, map);
         if (saved.length) {
@@ -336,6 +382,20 @@ async function main() {
     }
   }
   if (last !== null) await tg(token, "getUpdates", { offset: last + 1, limit: 1, timeout: 0 }); // mark handled
+  if (chatId && String(chatId) !== String(bot.chatId || "")) await setBotDoc({ chatId: String(chatId) });
+
+  // daily group messages: "all scores in" once everyone has played both games, and a 4 PM reminder
+  const now = Math.floor(Date.now() / 1000), todayStr = localDate(now);
+  if (!chatId) console.log("No group chat seen yet; daily messages start after the bot sees a message in the group.");
+  else {
+    const day = await getDay(todayStr);
+    const notice = dailyNotice(day, now);
+    if (notice) {
+      await tg(token, "sendMessage", { chat_id: chatId, text: notice.text, disable_web_page_preview: true });
+      await patchDay(todayStr, { [`tg.${notice.flag}`]: true });
+      console.log(`Posted to the group: ${notice.text.split("\n")[0]}`);
+    }
+  }
   if (failed) process.exit(1);
 }
 
